@@ -1,0 +1,311 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ECO ARENA · Isometric</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden;background:#2a8fbd;font:600 14px Fredoka,system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+.hud>*{pointer-events:auto}
+.chip{background:linear-gradient(#1d5f86,#123f5c);border:2px solid #0b2a40;border-radius:20px;padding:3px 11px;box-shadow:0 2px 0 #0007;white-space:nowrap}
+.chip b{color:#ffd34d}.chip.pv{background:#5a4a12;color:#ffe9a0}
+select,input{font:inherit;border-radius:8px;border:2px solid #0b2a40;padding:3px;background:#fff;color:#123}
+.nav{border:2px solid #0b2a40;background:#ffd34d;border-radius:50%;width:28px;height:28px;font-weight:900;cursor:pointer}
+.bar{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.bar button{width:66px;height:66px;border-radius:50%;border:3px solid #cfd8dc;background:radial-gradient(#4b6a80,#1c3345);color:#fff;font:600 12px Fredoka,sans-serif;cursor:pointer;box-shadow:0 3px 0 #0008}
+.bar button span{display:block;font-size:22px}.bar button.on,.bar button:focus-visible{border-color:#ffd34d;outline:none}
+.map-zoom{position:fixed;z-index:4;top:calc(46px + env(safe-area-inset-top,0px));right:12px;display:flex;align-items:center;gap:4px;padding:4px;border:2px solid #0b2a40;border-radius:12px;background:#123f5cee;box-shadow:0 2px 0 #0007}
+.map-zoom button{min-width:34px;min-height:34px;border:1px solid #ffd34d;border-radius:8px;background:#1d5f86;color:#fff;font:600 15px Fredoka,sans-serif;cursor:pointer}
+.map-zoom button:last-of-type{padding:0 9px;font-size:12px}
+.map-zoom button:focus-visible{outline:2px solid #ffd34d;outline-offset:2px}
+.map-zoom button:disabled{opacity:.5;cursor:not-allowed}
+.map-zoom output{min-width:40px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-52%);width:min(600px,94vw);max-height:64vh;overflow:auto;background:linear-gradient(#2a7aa8,#17506f);border:3px solid #0b2a40;border-radius:14px;padding:12px;box-shadow:0 8px 24px #0009}
+.panel h3{margin:0 0 6px;font-size:18px}.x{float:right;background:#d9453b;color:#fff;border:2px solid #7a1c16;border-radius:6px;cursor:pointer;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.card{background:#0f3652;border-radius:10px;padding:8px;border:2px solid #0b2a40}.card.sel{border-color:#ffd34d}.card.off{opacity:.55}
+.card small{display:block;opacity:.9;margin:2px 0}
+/* Stage 3: factory requirement clarity — gray when unconfirmed, green when built */
+.card.req{opacity:.7;background:#1a3a4a}.card.req .small{color:#ffe08a}
+.card.ready{opacity:1;background:#1e4a5a}.card.ready .small{color:#8fd3f4}
+/* Market prototype state */
+.market-empty{color:#a4b9aa;font-style:italic}
+.btn{background:#43a047;color:#fff;border:2px solid #1b5e20;border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer}
+.btn.r{background:#d9453b;border-color:#7a1c16}.btn.g{background:#546e7a;border-color:#263238}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#0f3652;border-radius:8px;padding:6px;margin:4px 0}.row .sp{flex:1}
+.note{font-size:12px;color:#ffe08a;margin-top:6px}
+#cap{position:fixed;left:12px;bottom:calc(6px + env(safe-area-inset-bottom,0px));font-size:11px;color:#ffe9a0;opacity:.9;max-width:200px}
+#est-pop{position:fixed;left:12px;bottom:calc(28px + env(safe-area-inset-bottom,0px));font-size:11px;color:#ffe9a0;opacity:.9;max-width:200px}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#000c;padding:6px 14px;border-radius:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+.gated .hud,.gated #bar,.gated .map-zoom,.gated #cap{display:none}
+#gate{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}#gate:empty{display:none}
+.gatebox{pointer-events:auto;width:min(440px,92vw);padding:18px;text-align:center;background:linear-gradient(#2a7aa8,#17506f);border:3px solid #0b2a40;border-radius:14px;box-shadow:0 8px 24px #0009}
+.gatebox h2{margin:0 0 8px;font-size:20px}.gatebox p{margin:0 0 14px}.gatebox small{display:block;margin-top:10px;color:#ffe08a;font-size:12px}.gatebox a.btn{display:inline-block;text-decoration:none}
+.chip a,a.chip{color:inherit;text-decoration:none}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-52%) scale(1)}}
+.panel{animation:pop .16s ease-out}.panel.out{animation:pop .12s ease-in reverse forwards;pointer-events:none}
+@keyframes fl{0%{box-shadow:0 0 0 0 #ffd34d}100%{box-shadow:0 0 0 9px #ffd34d00}}.chip.flash{animation:fl .5s}
+@keyframes sh{20%{margin-left:-7px}60%{margin-left:7px}}
+#toast.err{background:#8a1d16;animation:sh .28s}#toast.ok{background:#1b5e20}
+.btn,.nav,.bar button{transition:transform .08s,filter .12s}.btn:hover,.nav:hover,.bar button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn:active,.nav:active,.bar button:active{transform:translateY(1px) scale(.97)}.btn:focus-visible,.nav:focus-visible{outline:2px solid #ffd34d}
+.btn:disabled{filter:grayscale(1);opacity:.55;cursor:not-allowed;transform:none}.card{transition:border-color .12s,transform .12s}.card:hover{transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas><div class="hud" id="hud"></div><div class="map-zoom" role="group" aria-label="Map zoom controls"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zoomFit" title="Fit the complete map">Fit</button><output id="zoomLevel" aria-live="polite">100%</output></div><div id="toast"></div><div id="cap">Prototype default — subject to change. Sample boxes are not final.</div><div class="bar" id="bar"></div><div id="pn"></div><div id="gate" role="status" aria-live="polite"></div>
+<script src="eco_arena_round1.js"></script>
+<script src="round2-handoff.js"></script>
+<script>
+const $=s=>document.querySelector(s),N=8;
+// ORGANIZER DRAFT DATA (population ranges) + PROTOTYPE DEFAULTS (costs) — subject to change
+const HT=[['House Tier 1','2–5',10],['House Tier 2','5–15',20],['House Tier 3','15–40',35],['House Tier 4','50–150',55],['House Tier 5','150–300',80]];
+const FAC=['Dairy','Bakery','Feed mill','Sugar factory','Furniture','Water purification','Textile','Paper','Jam and juice','Oil','Hospital']; // art colour lookup only; box contents come from the awarded Round 1 box
+const FC=['#f4f1e8','#e8c48a','#c9b27a','#f2e6c8','#a1745a','#7fb7c9','#c07ab8','#e9e1c0','#e58a4a','#4f5b66','#fff'];
+const HC=['#e8d3a8','#f1c27a','#d9a48f','#c9c2d8','#9fc3d9'],RC=['#c0392b','#2e7d32','#6a4c93','#455a64','#1565c0'];
+const FCOST=45,SCOST=25,START_GC=150,START_UNITS=4,OUT=2; // Prototype default — subject to change
+let T,L,a,mode,pend,sel,hov,last,hist,lid,W,H,TW,fitTW,ox,oy,dpr=1,tm=0,zoom=1,viewTop=0,viewBottom=0;
+const MIN_MAP_ZOOM=.75,MAX_MAP_ZOOM=2.4;
+// Map: land 0..7, beach ring -1/8, shallow-water ring -2/9. Special plots below are Prototype default — subject to change.
+const SP={beach:['-1,2','-1,5','8,3','8,6','2,-1','5,8'],shallow:['-2,3','9,4','4,-2','6,9'],elig:{beach:['h0','h1','h2','s'],shallow:['h0','s']}};
+const isR=(x,y)=>((x==1||x==6)&&y>=1&&y<=6)||((y==1||y==6)&&x>=1&&x<=6),feat=(x,y)=>isR(x,y)?'road':((x>=4&&x<=5&&y>=4&&y<=5&&!(x==4&&y==5))||(x==0&&y>=6)||(x==1&&y==7))?'water':null,hs=(x,y)=>(x*7+y*13)%9;
+const tk=(x,y)=>(x<-1||x>8||y<-1||y>8)?'sea':(x<0||x>7||y<0||y>7)?'beach':'land';
+let ptm=0,pl={},fx=[],pa=-9;
+function why(t,k,id){const[x,y]=id.split(',').map(Number),ty=tk(x,y);
+ if(ty=='land'){if(feat(x,y))return'Roads and water can’t be built on'}
+ else{const b=ty=='beach';if(!(b?SP.beach:SP.shallow).includes(id))return b?'Only marked beach plots are buildable':'Open shallow water';if(!(b?SP.elig.beach:SP.elig.shallow).includes(k))return'Not allowed on '+(b?'beach':'shallow-water')+' plots'}
+ if(t.b[id])return'That plot is taken';if(has(t,k))return'The box holds only one of this building';const q=bt(t).find(z=>z.k==k);if(q&&t.gc<q.gc)return'Not enough GC';return null}
+// traffic: two one-way lanes on the ring road, left-hand traffic; sidewalks inside the road tiles
+function rr(R,s){const{x0,x1,y0,y1,r}=R,w=x1-x0-2*r,h=y1-y0-2*r,q=Math.PI*r/2,L=2*w+2*h+4*q;s=((s%L)+L)%L;const sg=[w,q,h,q,w,q,h,q];let i=0;while(s>sg[i]&&i<7){s-=sg[i];i++}
+ if(i==0)return[x0+r+s,y0,1,0];if(i==2)return[x1,y0+r+s,0,1];if(i==4)return[x1-r-s,y1,-1,0];if(i==6)return[x0,y1-r-s,0,-1];
+ const j=(i-1)/2,c=[[x1-r,y0+r],[x1-r,y1-r],[x0+r,y1-r],[x0+r,y0+r]][j],b=[-Math.PI/2,0,Math.PI/2,Math.PI][j]+s/r;return[c[0]+r*Math.cos(b),c[1]+r*Math.sin(b),-Math.sin(b),Math.cos(b)]}
+const lenR=R=>2*(R.x1-R.x0-2*R.r)+2*(R.y1-R.y0-2*R.r)+2*Math.PI*R.r;
+const LNS=[{x0:.85,x1:6.15,y0:.85,y1:6.15,r:.4,d:1},{x0:1.15,x1:5.85,y0:1.15,y1:5.85,r:.2,d:-1}],S0={x0:.6,x1:6.4,y0:.6,y1:6.4,r:.12,d:1},S1={x0:1.4,x1:5.6,y0:1.4,y1:5.6,r:.12,d:1};
+const CAR=[[0,0,'#e53935'],[0,6,'#fdd835'],[0,12,'#1e88e5'],[1,2,'#43a047'],[1,8,'#8e24aa'],[2,4,'#ffb300']].map(([l,s,c])=>({l,s,c,v:.9}));
+const BIRD=[[0,0,'#ffd34d'],[6,3,'#ffe082'],[-6,3,'#fff9c4'],[0,6,'#ffffc4']].map(([l,s,c])=>({l,s,c,v:.8}));
+const SMOKE=[[0,0,'#757575'],[0,4,'#aaaaaa'],[0,8,'#dadada']].map(([l,s,c])=>({l,s,c,v:.6}));
+const PED=[[S0,0,1],[S0,5,-1],[S0,11,1],[S1,1,1],[S1,6,-1],[S1,9,1]].map(([r,s,d],i)=>({r,s,d,w:0,k:i,c:['#e53935','#1e88e5','#fdd835','#ab47bc','#26a69a','#ef6c00'][i]}));
+function step(dt){CAR.forEach(c=>{const L=lenR(LNS[c.l]);let gap=9;CAR.forEach(o=>{if(o!==c&&o.l==c.l)gap=Math.min(gap,((o.s-c.s)%L+L)%L)});c.v=.9*Math.max(0,Math.min(1,(gap-.6)/.5));c.s=(c.s+c.v*dt)%L});
+ BIRD.forEach(b=>{const L=lenR(LNS[0]||10),q=L/4;b.s=(b.s+b.v*dt+q)%L;b.v=(b.v||1)+.02*dt});
+ SMOKE.forEach(s=>{s.s=(s.s+s.v*dt+2)%10;s.v=s.v||.1});
+ PED.forEach(p=>{if(p.w>0){p.w-=dt;return}const L=lenR(p.r),q=L/4,o=p.s;p.s=o+.35*dt;if(Math.floor(p.s/q)>Math.floor(o/q)){p.s=Math.floor(p.s/q)*q;p.w=1.2+p.k*.25}p.s%=L})}
+const flt=(s,c)=>fx.push({t:tm,s,c});
+const bt=t=>{const r=HT.map((h,i)=>({k:'h'+i,n:h[0],gc:h[2],pop:h[1]})).filter(x=>t.box.tiers.includes(+x.k.slice(1)+1)),f=t.box.factory;if(f)r.push({k:'f',n:f+(f=='Hospital'?' (facility)':' factory'),gc:FCOST});if(t.box.sources.length)r.push({k:'s',n:t.box.sources.join(' / ')+' resource',gc:SCOST});return r};
+const has=(t,k)=>Object.values(t.b).includes(k);
+function needsInput(t,k){if(k!='f')return null;return ECOArenaRound2Handoff.needsInput(t.box.factory)}
+function log(m){hist.unshift(m);hist=hist.slice(0,50)}
+function toast(m,bad){const e=$('#toast');e.className='';void e.offsetWidth;e.className=bad?'err':'ok';e.textContent=m;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2600)}
+let S2=null; // Round 2 session from ECOArenaRound2Handoff (signed-in team + its opened box)
+function init(){const bx=S2.box,tm0=S2.team;T=[{name:tm0.name,teamId:tm0.id,box:{id:bx.boxId,land:bx.land,tiers:bx.houseTiers.slice(),factory:bx.factory||null,sources:bx.resource?[bx.resource]:[]},gc:START_GC,inv:{},b:{}}];
+ T[0].box.sources.forEach(s=>T[0].inv[s]=START_UNITS); // Prototype default — subject to change
+ L=[];lid=1;hist=[];a=0;mode=null;pend=null;sel=null;last=null;
+ bl(0,'h0','2,2');bl(0,'h1','4,2'); // starter houses placed through the normal build function (Prototype default)
+ hist=[];log('Township opened for '+tm0.name+' with Box '+String(bx.boxId).padStart(2,'0')+' (starter values: Prototype default — subject to change)')}
+function resetGame(){init();toast('Prototype reset')}
+// ---- rules (separate from drawing) ----
+function bl(i,k,id){const t=T[i],ty=bt(t).find(x=>x.k==k);if(!ty)return'Not in this team’s box';const[x,y]=id.split(',').map(Number);
+ const w=why(t,k,id);if(w)return w;
+ t.gc-=ty.gc;t.b[id]=k;log(t.name+' built '+ty.n+' on '+id);return null}
+function produce(){const t=T[a],S=t.box.sources,b0={...t.inv};let n=0,note='';
+ if(has(t,'s')){S.forEach(s=>t.inv[s]=(t.inv[s]||0)+OUT);n++}
+ if(has(t,'f')){note=ECOArenaRound2Handoff.getRecipe(t.box.factory)?t.box.factory+': recipe found, factory production arrives in Stage 3.':t.box.factory+' is inactive: its recipe is not confirmed yet.'}
+ last={b0,b1:{...t.inv},n,note};log(t.name+' ran a demo production step ('+n+' active)'+(note?'; '+note:''))}
+function sell(i,r,q,p){const t=T[i];if(!Number.isInteger(q)||!Number.isInteger(p)||q<1||p<1)return'Enter whole numbers';if(!(t.inv[r]>=q))return'Not enough '+r+' in inventory';
+ t.inv[r]-=q;L.push({id:lid++,s:i,r,q,p});log(t.name+' listed '+q+' '+r+' @ '+p+' GC');return null}
+function buy(i,id,q){const l=L.find(x=>x.id==id),b=T[i];if(!l)return'Listing is closed';if(l.s==i)return'You can’t buy your own listing';if(!Number.isInteger(q)||q<1)return'Enter a whole quantity';
+ if(q>l.q)return'Only '+l.q+' in stock';const c=q*l.p;if(b.gc<c)return'Not enough GC';
+ b.gc-=c;T[l.s].gc+=c;b.inv[l.r]=(b.inv[l.r]||0)+q;l.q-=q;if(l.q==0)L.splice(L.indexOf(l),1);log(b.name+' bought '+q+' '+l.r+' from '+T[l.s].name+' for '+c+' GC');return null}
+function cancel(i,id){const l=L.find(x=>x.id==id);if(!l||l.s!=i)return'Listing is closed';T[i].inv[l.r]=(T[i].inv[l.r]||0)+l.q;L.splice(L.indexOf(l),1);log(T[i].name+' cancelled a listing and reclaimed '+l.q+' '+l.r);return null}
+// ---- drawing ----
+function lay(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;const c=$('#c');c.width=W*dpr;c.height=H*dpr;
+ viewTop=$('#hud').getBoundingClientRect().bottom+20;viewBottom=$('#bar').getBoundingClientRect().top-20;
+ const availW=Math.max(1,W-36),availH=Math.max(1,viewBottom-viewTop);
+ fitTW=Math.min(availW/12.4,availH/6.2);zoom=Math.max(MIN_MAP_ZOOM,Math.min(MAX_MAP_ZOOM,zoom));TW=fitTW*zoom;
+ ox=W/2;oy=(viewTop+viewBottom)/2-11*TW/4;updateZoomControls()}
+function updateZoomControls(){$('#zoomLevel').textContent=Math.round(zoom*100)+'%';$('#zoomIn').disabled=zoom>=MAX_MAP_ZOOM;$('#zoomOut').disabled=zoom<=MIN_MAP_ZOOM}
+function zoomMap(next,x,y){
+ const z=Math.max(MIN_MAP_ZOOM,Math.min(MAX_MAP_ZOOM,next));if(Math.abs(z-zoom)<.001)return;
+ const old=TW,nw=fitTW*z,cx=x===undefined?W/2:x,cy=y===undefined?(viewTop+viewBottom)/2:y;
+ const u=(cx-ox)/(old/2),v=(cy-oy)/(old/4);zoom=z;TW=nw;ox=cx-u*TW/2;oy=cy-v*TW/4;updateZoomControls()
+}
+const P=(x,y)=>[ox+(x-y)*TW/2,oy+(x+y+4)*TW/4];
+function poly(g,p,f,s){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=2;g.stroke()}}
+const dia=(cx,cy,hw)=>[[cx,cy-hw/2],[cx+hw,cy],[cx,cy+hw/2],[cx-hw,cy]];
+function box(g,cx,cy,hw,bh,k){const hh=hw/2,l=[[cx-hw,cy-bh],[cx,cy-bh+hh],[cx,cy+hh],[cx-hw,cy]],r=[[cx+hw,cy-bh],[cx,cy-bh+hh],[cx,cy+hh],[cx+hw,cy]];poly(g,l,k);poly(g,l,'#0004');poly(g,r,k);poly(g,r,'#0007');poly(g,[[cx,cy-bh-hh],[cx+hw,cy-bh],[cx,cy-bh+hh],[cx-hw,cy-bh]],k)}
+function pyr(g,cx,cy,hw,rh,k){const A=[cx,cy-rh],q=[[cx-hw,cy],[cx,cy+hw/2],A],r=[[cx+hw,cy],[cx,cy+hw/2],A];poly(g,q,k);poly(g,q,'#0002');poly(g,r,k);poly(g,r,'#0006')}
+function wn(g,cx,cy,hw,sd,u0,u1,v0,v1,k){const X=u=>cx+sd*hw*(1-u),Y=u=>cy+u*hw/2;poly(g,[[X(u0),Y(u0)-v1],[X(u1),Y(u1)-v1],[X(u1),Y(u1)-v0],[X(u0),Y(u0)-v0]],k)}
+function tree(g,x,y,k,r){g.fillStyle='#6d4c41';g.fillRect(x-2,y-r,4,r);g.beginPath();g.arc(x,y-r*1.5,r,0,7);g.fillStyle=k;g.fill();g.fillStyle='#0002';g.beginPath();g.arc(x+r*.3,y-r*1.3,r*.7,0,7);g.fill()}
+function man(g,x,y,k){const u=TW;g.fillStyle=k;g.fillRect(x-u*.02,y-u*.08,u*.04,u*.08);g.beginPath();g.arc(x,y-u*.1,u*.027,0,7);g.fillStyle='#f1c27d';g.fill()}
+function wins(g,cx,cy,hw,rows,bh,k){for(let r=0;r<rows;r++)for(let i=0;i<2;i++){const v=bh*(.18+r*.8/rows),d=bh*.5/rows;wn(g,cx,cy,hw,1,.15+i*.4,.4+i*.4,v,v+d,k);wn(g,cx,cy,hw,-1,.15+i*.4,.4+i*.4,v,v+d,k)}}
+function bld(g,k,cx,cy,t){const u=TW,f=Math.max(0,FAC.indexOf(t.box.factory));poly(g,dia(cx+u*.04,cy+u*.04,u*.42),'#0003');
+ if(k=='h0'){box(g,cx,cy,u*.16,u*.12,HC[0]);pyr(g,cx,cy-u*.12,u*.19,u*.14,RC[0]);wn(g,cx,cy,u*.16,1,.3,.6,0,u*.08,'#6d4c41')}
+ else if(k=='h1'){box(g,cx,cy,u*.2,u*.17,HC[1]);pyr(g,cx,cy-u*.17,u*.23,u*.17,RC[1]);wn(g,cx,cy,u*.2,1,.55,.85,u*.07,u*.13,'#8fd3f4');wn(g,cx,cy,u*.2,-1,.3,.6,u*.07,u*.13,'#8fd3f4');wn(g,cx,cy,u*.2,1,.1,.35,0,u*.1,'#6d4c41')}
+ else if(k=='h2'){box(g,cx,cy,u*.22,u*.3,HC[2]);pyr(g,cx,cy-u*.3,u*.25,u*.17,RC[2]);wins(g,cx,cy,u*.22,2,u*.3,'#8fd3f4')}
+ else if(k=='h3'){box(g,cx,cy,u*.27,u*.46,HC[3]);box(g,cx,cy-u*.46,u*.13,u*.07,'#78909c');wins(g,cx,cy,u*.27,4,u*.46,'#8fd3f4')}
+ else if(k=='h4'){box(g,cx,cy,u*.24,u*.78,HC[4]);box(g,cx,cy-u*.78,u*.15,u*.06,'#546e7a');wins(g,cx,cy,u*.24,6,u*.78,'#e3f6ff');g.strokeStyle='#eee';g.beginPath();g.moveTo(cx,cy-u*.9);g.lineTo(cx,cy-u*1.05);g.stroke();g.beginPath();g.arc(cx,cy-u*1.05,3,0,7);g.fillStyle=Math.sin(tm*4)>0?'#f44':'#611';g.fill()}
+ else if(k=='f'){if(f==10){box(g,cx,cy,u*.3,u*.34,'#fafafa');box(g,cx,cy-u*.34,u*.18,u*.1,'#eceff1');wn(g,cx,cy,u*.3,1,.38,.62,u*.1,u*.3,'#d32f2f');wn(g,cx,cy,u*.3,1,.25,.75,u*.17,u*.23,'#d32f2f');wins(g,cx,cy,u*.3,1,u*.2,'#8fd3f4')}
+  else{box(g,cx,cy,u*.34,u*.26,FC[f]);pyr(g,cx-u*.12,cy-u*.26,u*.16,u*.12,'#6d4c41');pyr(g,cx+u*.06,cy-u*.2,u*.16,u*.12,'#6d4c41');wn(g,cx,cy,u*.34,-1,.2,.8,u*.07,u*.13,'#ffe082');box(g,cx+u*.22,cy-u*.1,u*.06,u*.42,'#8d3c2a');
+   for(let i=0;i<3;i++){const s=(tm*.5+i/3)%1;g.globalAlpha=(1-s)*.55;g.beginPath();g.arc(cx+u*.22+s*u*.1,cy-u*.56-s*u*.3,u*.035+s*u*.05,0,7);g.fillStyle='#cfd8dc';g.fill()}g.globalAlpha=1;
+   g.fillStyle='#fff';g.fillRect(cx+u*.06,cy-u*.17,u*.13,u*.07);g.fillStyle='#333';g.font='600 '+(u*.06)+'px Fredoka,sans-serif';g.textAlign='center';g.fillText(FAC[f][0],cx+u*.125,cy-u*.115)}}
+ else{const c=['#c9a24a','#7cb342','#ef9a9a','#a1887f'][String(t.box.sources[0]||'').length%4];poly(g,dia(cx,cy,u*.4),c);g.strokeStyle='#0003';g.lineWidth=2;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(cx-u*.2+i*u*.07,cy-u*.1-i*u*.035);g.lineTo(cx+u*.1+i*u*.07,cy+u*.05-i*u*.035);g.stroke()}
+  box(g,cx+u*.16,cy-u*.04,u*.1,u*.1,'#b71c1c');pyr(g,cx+u*.16,cy-u*.14,u*.12,u*.09,'#7f1d1d');tree(g,cx-u*.18,cy+u*.04,'#558b2f',u*.06)}}
+function wv(g,cx,cy,x,y){g.strokeStyle='#eaf9ff';g.lineWidth=2;for(let i=0;i<3;i++){const p=(tm*.18+i/3+x*.13+y*.07)%1,px=cx+(p-.5)*TW*.5,py=cy+(i-1)*TW*.08+(p-.5)*TW*.25;g.globalAlpha=Math.sin(p*Math.PI)*.85;g.beginPath();g.moveTo(px-TW*.05,py-TW*.025);g.lineTo(px+TW*.05,py+TW*.025);g.stroke()}g.globalAlpha=1}
+function drawRoad(g,x,y){const hx=isR(x-1,y)||isR(x+1,y),hy=isR(x,y-1)||isR(x,y+1),q=(a,b,c,d)=>poly(g,[P(a,b),P(c,b),P(c,d),P(a,d)],'#6f747a');
+ if(hx)q(x-.5,y-.3,x+.5,y+.3);if(hy)q(x-.3,y-.5,x+.3,y+.5);if(hx!=hy){const A=hx?[P(x-.5,y),P(x+.5,y)]:[P(x,y-.5),P(x,y+.5)];g.strokeStyle='#f2f2f2';g.lineWidth=2;g.setLineDash([5,6]);g.beginPath();g.moveTo(A[0][0],A[0][1]);g.lineTo(A[1][0],A[1][1]);g.stroke();g.setLineDash([])}}
+function ped(g,x,y,k,w){const u=TW,b=w?Math.abs(Math.sin(tm*9))*u*.012:0,l=w?Math.sin(tm*9)*u*.02:0;g.strokeStyle='#37474f';g.lineWidth=2;g.beginPath();g.moveTo(x-u*.01,y-u*.03-b);g.lineTo(x-u*.01+l,y);g.moveTo(x+u*.01,y-u*.03-b);g.lineTo(x+u*.01-l,y);g.stroke();g.fillStyle=k;g.fillRect(x-u*.02,y-u*.09-b,u*.04,u*.065);g.beginPath();g.arc(x,y-u*.115-b,u*.026,0,7);g.fillStyle='#f1c27d';g.fill()}
+function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const t=T[a];step(Math.min(.05,Math.max(0,tm-ptm)));ptm=tm;
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#3aa6d4');gr.addColorStop(1,'#1f6f9f');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.strokeStyle='#fff4';g.lineWidth=2;for(let i=0;i<22;i++){const x=(i*173+tm*10)%(W+60)-30,y=(i*97)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x+14,y+7);g.stroke()}
+ const mc=P(3.5,3.5);poly(g,dia(mc[0],mc[1],6.2*TW),Math.sin(tm*1.5)>0?'#fff7':'#fff4');
+ const E={},add=(x,y,o)=>{const k=Math.round(x)+','+Math.round(y);(E[k]=E[k]||[]).push(o)};
+ CAR.forEach(c=>{const R=LNS[c.l],q=rr(R,R.d>0?c.s:-c.s);add(q[0],q[1],{car:c,x:q[0],y:q[1],h:[q[2]*R.d,q[3]*R.d]})});
+ PED.forEach(p=>{const q=rr(p.r,p.d>0?p.s:-p.s);add(q[0],q[1],{p,x:q[0],y:q[1]})});
+ let lab=null;
+ for(let s=-4;s<=18;s++)for(let x=-2;x<=9;x++){const y=s-x;if(y<-2||y>9)continue;const[cx,cy]=P(x,y),id=x+','+y,ty=tk(x,y),k=t.b[id],f=ty=='land'?feat(x,y):null,sp=SP.beach.includes(id)||SP.shallow.includes(id),h=hs(x,y);
+  poly(g,dia(cx,cy,TW/2),ty=='sea'?((x+y)%2?'#63cbe3':'#58c2dd'):ty=='beach'?((x+y)%2?'#efdca0':'#e8d394'):f=='water'?((x+y)%2?'#3d9fe0':'#4aa9ea'):f=='road'?'#d9d1be':(x+y)%2?'#84c564':'#8fcf6e');
+  if(f=='water'||ty=='sea')wv(g,cx,cy,x,y);if(f=='road')drawRoad(g,x,y);
+  if(sp&&!k){g.setLineDash([5,4]);poly(g,dia(cx,cy,TW/2-3),'#ffffff2a','#ffd34d');g.setLineDash([]);g.beginPath();if(ty=='sea'){g.arc(cx,cy,TW*.05,0,7);g.strokeStyle='#ff7043';g.lineWidth=3;g.stroke()}else{g.arc(cx,cy,TW*.04,0,7);g.fillStyle='#ffd34d';g.fill()}}
+  if(sp&&k){poly(g,dia(cx,cy+TW*.03,TW*.42),ty=='sea'?'#7a5a3a':'#b08d57','#0004')}
+  if(ty=='land'&&!f&&!k){if(h==0)tree(g,cx,cy,'#3f8f3a',TW*.09);else if(h==5){g.fillStyle=['#ff7043','#ffee58','#f06292'][(x+y)%3];for(let i=0;i<3;i++){g.beginPath();g.arc(cx-TW*.1+i*TW*.09,cy+(i%2)*TW*.04,TW*.018,0,7);g.fill()}}}
+  if(k){const an=Math.min(1,(tm-(pl[id]??-9))/.35),e=1-Math.pow(1-an,3);g.globalAlpha=Math.min(1,an*3);bld(g,k,cx,cy-(1-e)*TW*.45,t);g.globalAlpha=1;
+   if(an<1){g.strokeStyle='#fff';g.globalAlpha=1-an;g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,an*TW*.4,an*TW*.2,0,0,7);g.stroke();g.globalAlpha=1}
+   if((k=='s'||k=='f')&&tm-pa<.9){const q=(tm-pa)/.9;g.strokeStyle='#ffe082';g.globalAlpha=1-q;g.lineWidth=3;g.beginPath();g.ellipse(cx,cy,q*TW*.45,q*TW*.22,0,0,7);g.stroke();g.globalAlpha=1}}
+  (E[id]||[]).forEach(o=>{const[px,py]=P(o.x,o.y);if(o.car){box(g,px,py,TW*.07,TW*.05,o.car.c);const hd=P(o.x+o.h[0]*.1,o.y+o.h[1]*.1);g.beginPath();g.arc(hd[0],hd[1]-TW*.03,TW*.014,0,7);g.fillStyle='#fff8c4';g.fill()}else ped(g,px,py,o.p.c,o.p.w<=0)});
+  if(sel==id)poly(g,dia(cx,cy,TW/2-2),null,'#ffd34d');
+  if(hov==id&&pend){const w=why(t,pend,id),v=!w;poly(g,dia(cx,cy,TW/2-2),v?'#4caf5099':'#f4433699','#fff');if(v){g.globalAlpha=.6;bld(g,pend,cx,cy,t);g.globalAlpha=1}lab=[cx,cy-TW*.62,v?'Can build here':w,v]}}
+ if(lab){g.font='600 13px Fredoka,sans-serif';g.textAlign='center';const wd=g.measureText(lab[2]).width+14;g.fillStyle='#000c';g.fillRect(lab[0]-wd/2,lab[1],wd,20);g.fillStyle=lab[3]?'#9cff9c':'#ffb4ab';g.fillText(lab[2],lab[0],lab[1]+14)}
+ fx=fx.filter(f=>tm-f.t<1.2);fx.forEach(f=>{const q=(tm-f.t)/1.2;g.globalAlpha=1-q;g.fillStyle=f.c;g.font='700 20px Fredoka,sans-serif';g.textAlign='center';g.fillText(f.s,W/2,H*.2-q*30)});g.globalAlpha=1;
+// Draw cars
+CAR.forEach(c=>{
+  const R=LNS[c.l],q=rr(R,R.d>0?c.s:-c.s);
+  const x=q[0],y=q[1];
+  g.globalAlpha=c.v;
+  g.fillStyle=c.c;
+  g.beginPath();
+  g.arc(x,y,TW*.06,0,7);
+  g.fill();
+  g.globalAlpha=1
+});
+// Draw birds
+BIRD.forEach(b=>{
+  const q=rr(LNS[0],1);
+  const x=q[0]+(b.s%3-1)*TW*.1, y=q[1]+(Math.floor(b.s/3)%3-1)*TW*.05;
+  g.globalAlpha=b.v;
+  g.fillStyle=b.c;
+  g.beginPath();
+  g.arc(x,y,TW*.03,0,7);
+  g.fill();
+  g.globalAlpha=1
+});
+// Draw smoke
+SMOKE.forEach(s=>{
+  const q=rr(LNS[0],1);
+  const x=q[0], y=q[1]+s.s*TW*.1;
+  g.globalAlpha=s.v;
+  g.fillStyle=s.c;
+  g.beginPath();
+  g.arc(x,y,TW*.02,0,7);
+  g.fill();
+  g.globalAlpha=1
+});
+ g.strokeStyle='#fff';g.lineWidth=2;for(let i=0;i<3;i++){const bx=(tm*40+i*300)%(W+100)-50,by=80+i*40+Math.sin(tm*3+i)*8;g.beginPath();g.moveTo(bx-8,by);g.lineTo(bx,by+3+4*Math.sin(tm*8+i));g.lineTo(bx+8,by);g.stroke()}}
+// ---- UI ----
+function ui(){const t=T[a],gf=(ui.a===a&&ui.g!==undefined&&ui.g!==t.gc)?' flash':'';ui.g=t.gc;ui.a=a;
+ $('#hud').innerHTML=`<span class=chip>${t.name}</span><span class="chip pv">Box ${String(t.box.id).padStart(2,'0')} · provisional</span><a class=chip href="eco_arena_auction.html" title="Back to Round 1">‹ Round 1</a>
+ <span class="chip pv">Common Township Land · provisional</span><span class="chip${gf}">GC <b>${t.gc}</b></span>${Object.entries(t.inv).filter(e=>e[1]>0).map(([k,v])=>`<span class=chip>${k} <b>${v}</b></span>`).join('')}`;
+ $('#bar').innerHTML=[['build','🏗','Build'],['mkt','🛒','Market'],['prod','⚙️','Produce'],['hist','📜','History'],['reset','♻️','Reset']].map(([k,i,n])=>`<button class="${mode==k?'on':''}" data-a=${k}><span>${i}</span>${n}</button>`).join('');
+ const X='<button class=x data-a=close aria-label=Close>✕</button>';let h='';
+ if(mode=='build'){const tp=bt(t);h=`<div class=panel>${X}<h3>Box ${String(t.box.id).padStart(2,'0')} · ${t.name}</h3>${!t.box.factory&&!t.box.sources.length?'<div class=row>This box has no factory or resource assigned yet.</div>':`<div class=row>Factory: <b>${t.box.factory||'none'}</b> · Resource: <b>${t.box.sources.join(', ')||'none'}</b></div>`}<div class=grid>${tp.map(x=>{const o=has(t,x.k);const u=needsInput(t,x.k);return`<div class="card ${pend==x.k?'sel':''} ${o?'off':''} ${u?'req':'ready'}"><b>${x.n}</b>${x.pop?`<small>Population range ${x.pop}</small>`:`<small>${x.k=='f'?'Factory · recipe unconfirmed, stays inactive':'Resource · type unconfirmed (draft label)'}</small>`}<small>${x.gc} GC · ${o?'built':'1 in box'}</small>${u?`<span class=market-empty>⚠ Missing: ${u}</span>`:''}<button class=btn data-a=pick data-i=${x.k} ${o?'disabled':''}>${pend==x.k?'Selected':'Select'}</button></div>`}).join('')}</div><div class=box-note>Estimated population for this team: <b>${estimatedPopulation(t)}</b> (display only — does not affect production or scoring)<br>Factory recipe unconfirmed: factory stays inactive until confirmed by backend. Resource type unconfirmed: inputs needed through marketplace.</div></div>`}
+ if(mode=='mkt'){const own=Object.keys(t.inv).filter(k=>t.inv[k]>0);h=`<div class=panel>${X}<h3>Shared market</h3><div class=row><select id=sr>${own.map(r=>`<option>${r}</option>`).join('')}</select><input id=sq type=number min=1 placeholder=Qty style="width:62px"><input id=sp type=number min=1 placeholder="GC each" style="width:84px"><button class=btn data-a=sell>List</button></div>${own.length?L.map(l=>`<div class=row><b>${l.r} · ${l.q}</b><span class=sp>${T[l.s].name} · ${l.p} GC each</span>${l.s==a?`<button class="btn r" data-a=cancel data-i=${l.id}>Cancel &amp; Reclaim</button>`:`<input id=q${l.id} type=number min=1 value=1 style="width:54px"><button class=btn data-a=buy data-i=${l.id}>Buy</button>`}`).join(''):'<div class=row market-empty>No inventory yet. The shared marketplace will be available after backend connection.</div>'}<div class=note>Sample listings and prices: Prototype default — subject to change. Shared market requires backend; no backend = no shared listings.</div></div>`}
+ if(mode=='prod'){const ks=last?[...new Set([...Object.keys(last.b0),...Object.keys(last.b1)])]:[];h=`<div class=panel>${X}<h3>Demo production</h3><div class=row><span class=sp>${Object.keys(t.b).length} buildings placed</span><button class=btn data-a=run>Run demo step</button></div>${last?`<div class=row><b>Last step: ${last.n} active</b></div>${last.note?`<div class=row>${last.note}</div>`:''}${ks.map(k=>`<div class=row><span class=sp>${k}</span>${last.b0[k]||0} → <b>${last.b1[k]||0}</b></div>`).join('')}`:'<div class=row>Build a source or factory, then run a step.</div>'}<div class=note>Sample rule: a resource building adds ${OUT} of its item (Prototype default — subject to change). Factories stay inactive until a recipe is confirmed by the backend. Houses produce nothing. Production quantities, rates, and timing are not confirmed — see organizer guide.</div></div>`}
+ if(mode=='hist')h=`<div class=panel>${X}<h3>Recent actions</h3>${hist.map(x=>`<div class=row>${x}</div>`).join('')||'<div class=row>Nothing yet.</div>'}</div>`;
+ if(mode=='reset')h=`<div class=panel>${X}<h3>Reset the prototype?</h3><div class=row>Teams, buildings, listings and history return to the sample setup.</div><button class="btn r" data-a=yes>Reset</button> <button class="btn g" data-a=close>Keep playing</button></div>`;
+ const pn=$('#pn');if(!h&&pn.firstElementChild){pn.firstElementChild.classList.add('out');pn.dataset.m='';clearTimeout(pn._t);pn._t=setTimeout(()=>{if(!mode)pn.innerHTML=''},130)}else if(h){clearTimeout(pn._t);const same=pn.dataset.m==mode;pn.dataset.m=mode;pn.innerHTML=h;if(same)pn.firstElementChild.style.animation='none'}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const k=b.dataset.a,i=b.dataset.i;let err=null;
+ if(['build','mkt','prod','hist','reset'].includes(k)){mode=mode==k?null:k;if(k!='build')pend=null}
+ else if(k=='close')mode=null;else if(k=='pick')pend=pend==i?null:i;else if(k=='run'){produce();pa=tm;flt('Production done','#ffe082')}
+ else if(k=='sell')err=sell(a,$('#sr').value,+$('#sq').value,+$('#sp').value);
+ else if(k=='buy')err=buy(a,i,+$('#q'+i).value);else if(k=='cancel')err=cancel(a,+i);
+ else if(k=='yes')resetGame();
+ if(err){toast(err,1);flt('✕','#ff8a80')}else if(k=='buy'||k=='sell'||k=='cancel'){toast(k=='buy'?'Purchase complete':k=='sell'?'Listed for sale':'Listing cancelled, stock returned');flt(k=='buy'?'Bought':k=='sell'?'Listed':'Reclaimed','#9cff9c')}ui()});
+const MAP_HOST_STATE_KEY='ecoArena.map.host.snapshot.v1';
+const MAP_HOST_COMMAND_KEY='ecoArena.map.host.command.v1';
+const MAP_HOST_ACK_KEY='ecoArena.map.host.ack.v1';
+const MAP_HOST_OWNER_KEY='ecoArena.map.host.owner.v1';
+const mapHostInstanceId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+let mapHostLastCommand='',mapHostStorageErrorReported=false;
+function reportMapHostStorageError(error){
+ if(mapHostStorageErrorReported)return;
+ mapHostStorageErrorReported=true;
+ console.error('ECO ARENA map host bridge could not access browser storage.',error);
+ toast('Host link unavailable; the map game remains local',true)
+}
+function claimMapHostOwnership(force){
+ try{
+  const raw=localStorage.getItem(MAP_HOST_OWNER_KEY);let owner=null;const now=Date.now();
+  if(raw)try{owner=JSON.parse(raw)}catch(error){console.error('ECO ARENA found an invalid map host-tab lease.',error)}
+  if(force||!owner||owner.id===mapHostInstanceId||!Number.isFinite(owner.expires)||owner.expires<=now){
+   localStorage.setItem(MAP_HOST_OWNER_KEY,JSON.stringify({id:mapHostInstanceId,expires:now+2500}));return true
+  }
+  return false
+ }catch(error){reportMapHostStorageError(error);return false}
+}
+function publishMapHostState(){
+ if(!claimMapHostOwnership(false))return;
+ const state={version:1,game:'eco-arena-map',bridge:'map-host-v1',updatedAt:Date.now(),instanceId:mapHostInstanceId,selectedTeam:a,teams:T.map((t,i)=>{
+  const available=bt(t);
+  return{id:i+1,name:t.name,selected:i===a,box:{id:t.box.id,facility:t.box.factory,source:t.box.sources.slice()},gc:t.gc,
+   inventory:Object.keys(t.inv).map(name=>({name,quantity:t.inv[name]})),
+   buildings:Object.keys(t.b).map(plot=>{const type=t.b[plot],entry=available.find(x=>x.k===type);return{name:entry?entry.n:type,plot}})}
+ })};
+ try{localStorage.setItem(MAP_HOST_STATE_KEY,JSON.stringify(state))}
+ catch(error){reportMapHostStorageError(error)}
+}
+function acknowledgeMapHostCommand(command,status,message){
+ try{localStorage.setItem(MAP_HOST_ACK_KEY,JSON.stringify({version:1,game:'eco-arena-map',id:command.id,status,message,at:Date.now(),instanceId:mapHostInstanceId}))}
+ catch(error){reportMapHostStorageError(error)}
+}
+function consumeMapHostCommand(){
+ if(!claimMapHostOwnership(false))return;
+ let raw,command;
+ try{raw=localStorage.getItem(MAP_HOST_COMMAND_KEY)}catch(error){reportMapHostStorageError(error);return}
+ if(!raw)return;
+ try{command=JSON.parse(raw)}catch(error){console.error('ECO ARENA map game received malformed host command JSON.',error);return}
+ if(!command||typeof command.id!=='string'||command.id.length>128||command.id===mapHostLastCommand)return;
+ mapHostLastCommand=command.id;
+ const now=Date.now();
+ if(command.version!==1||command.game!=='eco-arena-map'){acknowledgeMapHostCommand(command,'rejected','Unsupported host command version or game.');return}
+ if(!Number.isSafeInteger(command.issuedAt)||command.issuedAt>now+3000||now-command.issuedAt>10000){acknowledgeMapHostCommand(command,'rejected','Host command is stale or has an invalid timestamp.');return}
+ if(command.targetInstance!==mapHostInstanceId){acknowledgeMapHostCommand(command,'rejected','The active map tab changed before this command arrived.');return}
+ if(command.action!=='reset-game'){acknowledgeMapHostCommand(command,'rejected','This action is not available in the current map game.');return}
+ resetGame();ui();
+ acknowledgeMapHostCommand(command,'accepted','Map game reset using its existing Reset action.')
+}
+function startMapHostBridge(){
+ try{const prior=localStorage.getItem(MAP_HOST_COMMAND_KEY);if(prior){const command=JSON.parse(prior);if(command&&typeof command.id==='string')mapHostLastCommand=command.id}}
+ catch(error){reportMapHostStorageError(error)}
+ claimMapHostOwnership(true);publishMapHostState();
+ setInterval(function(){consumeMapHostCommand();publishMapHostState()},750);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden){claimMapHostOwnership(true);publishMapHostState()}})
+}
+const cv=$('#c');
+$('#zoomIn').addEventListener('click',function(){zoomMap(zoom*1.2)});
+$('#zoomOut').addEventListener('click',function(){zoomMap(zoom/1.2)});
+$('#zoomFit').addEventListener('click',function(){zoom=1;lay()});
+cv.addEventListener('wheel',function(e){
+ const dx=e.clientX-ox,dy=e.clientY-(oy+11*TW/4);
+ if(Math.abs(dx)/(6.2*TW)+Math.abs(dy)/(3.1*TW)>1)return;
+ e.preventDefault();zoomMap(zoom*Math.exp(-e.deltaY*.0012),e.clientX,e.clientY)
+},{passive:false});
+function pick(e){const r=cv.getBoundingClientRect(),dx=(e.clientX-r.left-ox)/(TW/2),dy=(e.clientY-r.top-oy)/(TW/4),x=Math.round((dx+dy-4)/2),y=Math.round((dy-4-dx)/2);return x>=-2&&y>=-2&&x<=9&&y<=9?x+','+y:null}
+cv.addEventListener('pointermove',e=>hov=pick(e));
+cv.addEventListener('click',e=>{if(!T)return;const id=pick(e);sel=id;if(!id)return;if(pend){const err=bl(a,pend,id);if(err)toast(err,1);else{toast('Built!');pl[id]=tm;pend=null}}
+ else{const k=T[a].b[id],[x,y]=id.split(',').map(Number),n=k&&bt(T[a]).find(z=>z.k==k);toast(n?n.n+(n.pop?' · population range '+n.pop:''):SP.beach.includes(id)?'Special beach plot: available':SP.shallow.includes(id)?'Special shallow-water plot: available':feat(x,y)?'Plot '+id+': '+feat(x,y)+' (not buildable)':tk(x,y)=='land'?'Plot '+id+': empty':'Not buildable')}ui()});
+addEventListener('resize',lay);
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function gateShow(s){document.body.classList.add('gated');
+ const m={'no-team':['Sign in to open your township','Round 2 opens for the team that signed in on the Round 1 page.'],'no-box':['No mystery box yet','Your team has not been awarded a box. The host records the physical auction result.'],'locked':['Open your mystery box first','Your box is awarded. Open it on the Round 1 page to unlock Round 2.']}[s.status]||['Round 2 is unavailable',s.message||'The handoff failed.'];
+ $('#gate').innerHTML='<div class="gatebox"><h2>'+esc(m[0])+'</h2><p>'+esc(m[1])+'</p><a class="btn" href="eco_arena_auction.html">Go to Round 1</a><small>Prototype fallback: same browser only, not secure.</small></div>'}
+ECOArenaRound2Handoff.getSession().then(function(r){if(r.status==='ready'){S2=r;init();ui();lay();startMapHostBridge()}else gateShow(r)});
+if(typeof ResizeObserver==='function'){const layoutObserver=new ResizeObserver(lay);layoutObserver.observe($('#hud'));layoutObserver.observe($('#bar'))}
+(function lp(t){tm=t/1000;if(T)draw();requestAnimationFrame(lp)})(0);
+</script></body></html>

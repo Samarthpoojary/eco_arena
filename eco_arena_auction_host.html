@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ECO ARENA - Round 1 host desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #010a06;
+      --forest: #0b2418;
+      --panel: #0e2b1d;
+      --panel-raised: #123523;
+      --line: #28523a;
+      --text: #edf5ef;
+      --muted: #a4b9aa;
+      --leaf: #3dff8a;
+      --brass: #f5c451;
+      --tide: #4fb5c9;
+      --danger: #ff8875;
+      --radius: 12px;
+      font-family: Inter, sans-serif;
+      background: var(--ink);
+      color: var(--text);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--ink);
+      color: var(--text);
+    }
+
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .46; }
+
+    :focus-visible {
+      outline: 3px solid var(--brass);
+      outline-offset: 3px;
+    }
+
+    .shell { max-width: 1480px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 42px) 48px; }
+
+    .masthead {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--leaf);
+      border-radius: 50%;
+      color: var(--leaf);
+      font: 700 19px "Space Grotesk", sans-serif;
+    }
+
+    .brand-name { margin: 0; font: 700 14px "Space Grotesk", sans-serif; letter-spacing: .04em; }
+    .brand-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
+    h1 { margin: 28px 0 8px; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.035em; }
+    h2 { margin: 0 0 18px; font-size: 20px; letter-spacing: -.02em; }
+    h3 { margin: 0; font-size: 16px; }
+    p { line-height: 1.55; }
+
+    .intro { max-width: 760px; margin: 0; color: var(--muted); }
+    .prototype-label {
+      max-width: 320px;
+      padding: 11px 14px;
+      border-left: 3px solid var(--brass);
+      background: var(--forest);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .prototype-label strong { display: block; color: var(--brass); font-weight: 600; }
+
+    .status-line {
+      min-height: 24px;
+      margin: 18px 0 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .status-line[data-tone="error"] { color: var(--danger); }
+    .status-line[data-tone="success"] { color: var(--leaf); }
+
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(330px, .9fr); gap: 18px; align-items: start; }
+    .column { display: grid; gap: 18px; }
+    .panel {
+      min-width: 0;
+      padding: clamp(18px, 2.2vw, 28px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--forest);
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .roster-head-controls { display: grid; justify-items: end; gap: 8px; }
+    .team-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .panel-note { max-width: 510px; margin: -8px 0 18px; color: var(--muted); font-size: 13px; }
+    .docket {
+      position: relative;
+      margin: 0 0 20px;
+      padding: 21px 22px 18px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--brass);
+      background: var(--ink);
+    }
+    .docket::after {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 34px;
+      height: 34px;
+      border-bottom: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      background: var(--forest);
+      content: "";
+    }
+    .docket-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .package-number { margin: 0; color: var(--brass); font: 600 13px "JetBrains Mono", monospace; }
+    .package-status { color: var(--leaf); font-size: 12px; }
+    .package-status[data-status="unsold"] { color: var(--brass); }
+    .package-status[data-status="sold"] { color: var(--tide); }
+    .docket h3 { margin: 18px 0 4px; font-size: clamp(22px, 3vw, 30px); }
+    .package-price { margin: 0 0 18px; color: var(--brass); font: 600 23px "JetBrains Mono", monospace; }
+    .contents-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .content-item {
+      min-height: 54px;
+      padding: 9px;
+      border-top: 1px solid var(--line);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .content-item span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+    .range-note { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+
+    .controls-grid { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(150px, .75fr); gap: 12px; align-items: end; }
+    .field { display: grid; gap: 7px; min-width: 0; }
+    .field label, .field-label { color: var(--muted); font-size: 12px; }
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--text);
+    }
+    input[type="number"] { font-family: "JetBrains Mono", monospace; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .button {
+      min-height: 42px;
+      padding: 10px 15px;
+      border: 1px solid var(--leaf);
+      border-radius: 7px;
+      background: var(--leaf);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .button.secondary { border-color: var(--line); background: transparent; color: var(--text); }
+    .button.gold { border-color: var(--brass); background: var(--brass); }
+    .button.danger { border-color: var(--danger); background: transparent; color: var(--danger); }
+    .current-alert { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+    .current-alert strong { color: var(--leaf); font-weight: 600; }
+
+    .sale-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, .75fr); gap: 12px; }
+    .sale-form .button-row, .sale-team-results { grid-column: 1 / -1; margin-top: 0; }
+    .sale-team-results { margin: -4px 0 2px; color: var(--muted); font-size: 11px; }
+    .prototype-rule { margin: 13px 0 0; color: var(--muted); font-size: 11px; }
+    .prototype-rule strong { color: var(--brass); font-weight: 600; }
+
+    .roster-list { display: grid; gap: 8px; max-height: 580px; overflow: auto; padding-right: 3px; }
+    .team-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr);
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(40, 82, 58, .7);
+    }
+    .team-row:last-child { border-bottom: 0; }
+    .team-name-form { display: flex; align-items: end; gap: 7px; min-width: 0; }
+    .team-name-form .field { flex: 1; }
+    .team-name-form input { min-height: 39px; padding: 8px 10px; }
+    .mini-button { min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-raised); color: var(--text); font-size: 11px; font-weight: 600; }
+    .mini-button.danger { border-color: var(--danger); background: transparent; color: var(--danger); }
+    .team-code-area { display: grid; align-content: end; justify-items: start; gap: 6px; }
+    .team-code { color: var(--brass); font: 600 12px "JetBrains Mono", monospace; overflow-wrap: anywhere; }
+    .team-award { color: var(--tide); font-size: 10px; }
+    .team-placeholder { color: var(--muted); font-size: 11px; }
+    .team-target-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; margin: 14px 0 7px; }
+    .team-target-note { margin: 0 0 16px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+    .history-list { display: grid; gap: 0; max-height: 350px; overflow: auto; }
+    .history-item { display: grid; grid-template-columns: minmax(150px, .45fr) minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(40, 82, 58, .7); }
+    .history-item:last-child { border-bottom: 0; }
+    .history-time { color: var(--muted); font-size: 11px; }
+    .history-text { font-size: 13px; line-height: 1.45; }
+    .empty-state { margin: 0; color: var(--muted); font-size: 13px; }
+    .package-register { margin-top: 18px; }
+    .package-register summary { cursor: pointer; font: 600 20px "Space Grotesk", sans-serif; }
+    .package-register summary span { display: block; margin-top: 6px; color: var(--muted); font: 400 12px Inter, sans-serif; }
+    .table-wrap { margin-top: 16px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; font-weight: 500; }
+    td { font-size: 12px; line-height: 1.4; }
+    td:first-child { color: var(--brass); font: 600 12px "JetBrains Mono", monospace; }
+    .footer-note { margin: 20px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+    @media (max-width: 960px) {
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+      .roster-list { max-height: 520px; }
+    }
+
+    @media (max-width: 600px) {
+      .shell { padding-top: 18px; }
+      .masthead { display: grid; }
+      .prototype-label { max-width: none; }
+      .contents-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls-grid, .sale-form { grid-template-columns: minmax(0, 1fr); }
+      .sale-form .button-row { grid-column: 1; }
+      .team-row { grid-template-columns: minmax(0, 1fr); }
+      .team-code-area { display: flex; flex-wrap: wrap; align-items: center; }
+      .history-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="masthead">
+        <div>
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">E</span>
+            <div>
+              <p class="brand-name">ECO ARENA</p>
+              <p class="brand-subtitle">Round 1 host desk</p>
+            </div>
+          </div>
+          <h1>Physical auction</h1>
+          <p class="intro">Show one package at a time, then record the result after bidding in the room. This page does not collect bids.</p>
+        </div>
+        <div class="prototype-label">
+          <strong>Local prototype only</strong>
+          Same browser profile and origin only. Team codes are not secure authentication; this is not a backend and does not sync devices.
+        </div>
+      </div>
+      <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
+    </header>
+
+    <main>
+      <div class="workbench">
+        <div class="column">
+          <section class="panel" aria-labelledby="package-heading">
+            <div class="panel-head">
+              <h2 id="package-heading">Package desk</h2>
+              <span class="field-label">20 numbered boxes</span>
+            </div>
+            <p class="panel-note">Set the opening price before showing a box. Resolve the current physical auction as sold or unsold before showing another.</p>
+            <div id="package-docket" class="docket" aria-live="polite"></div>
+            <div class="controls-grid">
+              <div class="field">
+                <label for="box-picker">Choose a box</label>
+                <select id="box-picker"></select>
+              </div>
+              <div class="field">
+                <label for="base-price">Base price (GC)</label>
+                <input id="base-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter price">
+              </div>
+            </div>
+            <div class="button-row">
+              <button id="save-price" class="button secondary" type="button">Save base price</button>
+              <button id="show-package" class="button" type="button">Show current package</button>
+            </div>
+            <p id="current-alert" class="current-alert"></p>
+          </section>
+
+          <section class="panel" aria-labelledby="sale-heading">
+            <h2 id="sale-heading">Record the physical result</h2>
+            <p class="panel-note">Enter only the winner and final amount confirmed by the host. No bids or bidding details are stored.</p>
+            <form id="sale-form" class="sale-form">
+              <div class="field">
+                <label for="team-search">Search team names</label>
+                <input id="team-search" type="search" autocomplete="off" placeholder="Type a team name">
+              </div>
+              <div class="field">
+                <label for="sale-team">Choose winning team</label>
+                <select id="sale-team"></select>
+              </div>
+              <div class="field">
+                <label for="sale-amount">Final sale amount (GC)</label>
+                <input id="sale-amount" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter amount">
+              </div>
+              <p id="sale-team-results" class="sale-team-results" role="status" aria-live="polite"></p>
+              <div class="button-row">
+                <button id="record-sale" class="button gold" type="submit">Confirm and record sale</button>
+                <button id="mark-unsold" class="button danger" type="button">Mark package unsold</button>
+              </div>
+            </form>
+            <p class="prototype-rule"><strong>Prototype default:</strong> one awarded box per team. The host must confirm before a sale is assigned. Final amount is not constrained against the base price because no such rule was supplied.</p>
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="panel" aria-labelledby="teams-heading">
+            <div class="panel-head">
+              <h2 id="teams-heading">Team names and codes</h2>
+              <div class="roster-head-controls">
+                <span id="team-count" class="team-count">0 teams in roster</span>
+                <button id="add-team" class="mini-button" type="button">Add team</button>
+              </div>
+            </div>
+            <p class="panel-note">Add or delete teams at any time. There is no roster maximum. Awarded teams cannot be deleted.</p>
+            <div class="team-target-controls">
+              <div class="field">
+                <label for="team-target">Planning target for teams</label>
+                <input id="team-target" type="number" min="1" step="1" value="20" inputmode="numeric">
+              </div>
+              <button id="save-team-target" class="mini-button" type="button">Save target</button>
+            </div>
+            <p class="team-target-note">The target is informational only and does not limit Add team. Issue each saved team a unique demo code for player sign-in; codes stay in this browser’s local storage.</p>
+            <div id="team-roster" class="roster-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <details class="panel package-register" open>
+        <summary>All 20 package contents<span>Each package contains House Tiers 1-5, Land 1, one factory, and one resource.</span></summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Box</th><th>Land</th><th>House tiers</th><th>Factory</th><th>Resource</th></tr></thead>
+            <tbody id="package-register-body"></tbody>
+          </table>
+        </div>
+        <p class="range-note">House population ranges, if displayed, are for display only and do not define game rules.</p>
+      </details>
+
+      <section class="panel" aria-labelledby="history-heading" style="margin-top: 18px">
+        <div class="panel-head">
+          <h2 id="history-heading">Event history</h2>
+          <span class="field-label">Recorded actions only</span>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+      <p class="footer-note">Local storage is temporary and can be cleared by the browser. Use one host tab for this prototype. The separate current-map game and its host console are not connected to this Round 1 desk.</p>
+    </main>
+  </div>
+
+  <script src="eco_arena_round1.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var api = window.ECOArenaRound1;
+      var packages = api.getPackages();
+      var selectedBoxId = 1;
+      var state = null;
+      var announcement = document.getElementById("announcement");
+      var picker = document.getElementById("box-picker");
+      var basePrice = document.getElementById("base-price");
+      var saleSearch = document.getElementById("team-search");
+      var saleTeam = document.getElementById("sale-team");
+      var saleTeamResults = document.getElementById("sale-team-results");
+      var saleAmount = document.getElementById("sale-amount");
+      var addTeamButton = document.getElementById("add-team");
+      var teamCount = document.getElementById("team-count");
+      var teamTargetInput = document.getElementById("team-target");
+      var saveTeamTargetButton = document.getElementById("save-team-target");
+      var addingTeamId = null;
+      var savePriceButton = document.getElementById("save-price");
+      var showButton = document.getElementById("show-package");
+      var saleButton = document.getElementById("record-sale");
+      var unsoldButton = document.getElementById("mark-unsold");
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+          return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          }[character];
+        });
+      }
+
+      function amountText(value) {
+        return Number(value).toLocaleString("en");
+      }
+
+      function announce(message, tone) {
+        announcement.textContent = message;
+        announcement.setAttribute("data-tone", tone || "");
+      }
+
+      function showError(error) {
+        announce(error && error.message ? error.message : "The action could not be completed.", "error");
+      }
+
+      function getTeam(id) {
+        return state.teams.filter(function (team) {
+          return team.id === id;
+        })[0];
+      }
+
+      function teamNumber(team) {
+        return Number(team.id.slice(5));
+      }
+
+      function getBoxState(id) {
+        return state.boxes[id - 1];
+      }
+
+      function statusText(status) {
+        return {
+          available: "Not shown",
+          shown: "On display",
+          unsold: "Unsold",
+          sold: "Sold"
+        }[status] || "Not shown";
+      }
+
+      function currentSelection() {
+        var parsed = parseInt(picker.value, 10);
+        return Number.isInteger(parsed) && parsed >= 1 && parsed <= 20 ? parsed : 1;
+      }
+
+      function renderPicker() {
+        var previous = currentSelection();
+        picker.innerHTML = packages.map(function (item) {
+          var box = getBoxState(item.id);
+          return '<option value="' + item.id + '">' +
+            "Box " + String(item.id).padStart(2, "0") + " - " +
+            escapeHtml(item.factory) + " / " + escapeHtml(item.resource) +
+            " - " + statusText(box.status) + "</option>";
+        }).join("");
+        picker.value = String(previous);
+        selectedBoxId = currentSelection();
+      }
+
+      function renderPackageRegister() {
+        document.getElementById("package-register-body").innerHTML = packages.map(function (item) {
+          return "<tr><td>Box " + String(item.id).padStart(2, "0") + "</td>" +
+            "<td>" + escapeHtml(item.land) + "</td>" +
+            "<td>House Tiers 1-5</td>" +
+            "<td>" + escapeHtml(item.factory) + "</td>" +
+            "<td>" + escapeHtml(item.resource) + "</td></tr>";
+        }).join("");
+      }
+
+      function renderDocket() {
+        var item = packages[selectedBoxId - 1];
+        var box = getBoxState(selectedBoxId);
+        var isCurrent = state.currentBoxId === selectedBoxId;
+        var label = isCurrent ? "Current package" : "Selected package";
+        var price = box.basePrice === null ? "Base price not set" : amountText(box.basePrice) + " GC base price";
+        var houses = item.houses.map(function (house) {
+          return '<div class="content-item"><span>House Tier ' + house.tier + "</span>" +
+            "Range " + house.range + "</div>";
+        }).join("");
+
+        document.getElementById("package-docket").innerHTML =
+          '<div class="docket-top"><p class="package-number">' + label + " / BOX " +
+          String(item.id).padStart(2, "0") + '</p><span class="package-status" data-status="' +
+          box.status + '">' + statusText(box.status) + '</span></div>' +
+          '<h3>Land 1</h3><p class="package-price">' + price + '</p>' +
+          '<div class="contents-grid">' + houses +
+          '<div class="content-item"><span>Land</span>Land 1</div>' +
+          '<div class="content-item"><span>Factory</span>' + escapeHtml(item.factory) + "</div>" +
+          '<div class="content-item"><span>Resource</span>' + escapeHtml(item.resource) + "</div>" +
+          "</div><p class=\"range-note\">House population ranges are display information only.</p>";
+
+        var canSave = box.status !== "sold" && box.status !== "shown";
+        savePriceButton.disabled = !canSave;
+        showButton.disabled = box.status === "sold" || box.status === "shown" || box.basePrice === null ||
+          (state.currentBoxId !== null &&
+            state.currentBoxId !== selectedBoxId &&
+            getBoxState(state.currentBoxId).status === "shown");
+        basePrice.value = box.basePrice === null ? "" : String(box.basePrice);
+
+        var currentBox = state.currentBoxId === null ? null : getBoxState(state.currentBoxId);
+        var currentPackage = state.currentBoxId === null ? null : packages[state.currentBoxId - 1];
+        document.getElementById("current-alert").innerHTML = currentBox && currentPackage &&
+          currentBox.status === "shown"
+          ? "<strong>Box " + String(currentPackage.id).padStart(2, "0") +
+            " is being shown.</strong> Finish its physical auction before showing another package."
+          : currentBox && currentBox.status === "unsold"
+            ? "Box " + String(currentPackage.id).padStart(2, "0") +
+              " is marked unsold. Select and show the next package when ready."
+            : currentBox && currentBox.status === "sold"
+              ? "Box " + String(currentPackage.id).padStart(2, "0") +
+                " was sold. Select and show another eligible package when ready."
+              : "No package is currently displayed to players.";
+      }
+
+      function renderRoster() {
+        var configured = state.teams.filter(function (team) {
+          return team.name.trim();
+        });
+        if (addingTeamId && !getTeam(addingTeamId)) addingTeamId = null;
+        var draft = addingTeamId
+          ? state.teams.filter(function (team) { return team.id === addingTeamId; })[0]
+          : null;
+        var visibleTeams = state.teams.slice();
+        teamCount.textContent = configured.length + " teams in roster";
+        teamTargetInput.value = String(state.teamTargetCount);
+        addTeamButton.disabled = !!draft;
+
+        if (!visibleTeams.length) {
+          document.getElementById("team-roster").innerHTML =
+            '<p class="empty-state">No teams added yet. Add a team to begin setting up player access.</p>';
+          return;
+        }
+
+        document.getElementById("team-roster").innerHTML = visibleTeams.map(function (team) {
+          var number = String(teamNumber(team)).padStart(2, "0");
+          var award = api.findAwardForTeam(state, team.id);
+          var awardText = award
+            ? "Box " + String(award.id).padStart(2, "0") +
+              (award.award.opened ? " - opened" : " - unopened")
+            : "";
+          return '<div class="team-row">' +
+            '<form class="team-name-form" data-team-name-form="' + team.id + '">' +
+            '<div class="field"><label for="team-name-' + team.id + '">Team ' + number + " name</label>" +
+            '<input id="team-name-' + team.id + '" name="teamName" maxlength="80" value="' +
+            escapeHtml(team.name) + '" placeholder="Enter team name" required></div>' +
+            '<button class="mini-button" type="submit">Save</button>' +
+            (team.id === addingTeamId ? '<button class="mini-button" type="button" data-cancel-team="' +
+              team.id + '">Cancel</button>' : "") + "</form>" +
+            '<div class="team-code-area">' +
+            (team.code
+              ? '<span class="team-code">' + escapeHtml(team.code) + "</span>"
+              : '<span class="team-placeholder">No code issued</span>') +
+            (awardText ? '<span class="team-award">' + awardText + "</span>" : "") +
+            '<button class="mini-button" type="button" data-issue-code="' + team.id + '"' +
+            (team.name.trim() ? "" : " disabled") + ">" +
+            (team.code ? "Replace code" : "Issue code") + "</button>" +
+            '<button class="mini-button danger" type="button" data-delete-team="' + team.id + '"' +
+            (award ? ' disabled title="A team with an awarded box cannot be deleted."' : "") +
+            ' aria-label="Delete Team ' + number + '">' +
+            (award ? "Awarded" : "Delete team") + "</button></div></div>";
+        }).join("");
+      }
+
+      function eligibleTeams() {
+        return state.teams.filter(function (team) {
+          return team.name.trim() && team.code && !api.findAwardForTeam(state, team.id);
+        });
+      }
+
+      function renderSaleForm() {
+        var eligible = eligibleTeams();
+        var query = saleSearch.value.trim().toLocaleLowerCase();
+        var matches = eligible.filter(function (team) {
+          return !query || team.name.toLocaleLowerCase().indexOf(query) !== -1;
+        });
+        var selectedBeforeRender = saleTeam.value;
+        saleTeam.innerHTML = matches.length
+          ? matches.map(function (team, index) {
+            return '<option value="' + team.id + '">' + escapeHtml(team.name) +
+              " - Team " + String(teamNumber(team)).padStart(2, "0") + "</option>";
+          }).join("")
+          : '<option value="">' + (eligible.length ? "No matching team" : "No eligible team is ready") + "</option>";
+        if (matches.some(function (team) { return team.id === selectedBeforeRender; })) {
+          saleTeam.value = selectedBeforeRender;
+        }
+        var active = state.currentBoxId !== null && getBoxState(state.currentBoxId).status === "shown";
+        saleTeam.disabled = !active || matches.length === 0;
+        saleAmount.disabled = !active || matches.length === 0;
+        saleButton.disabled = !active || matches.length === 0;
+        unsoldButton.disabled = !active;
+        saleTeamResults.textContent = query
+          ? matches.length + " eligible team" + (matches.length === 1 ? "" : "s") + " match this search."
+          : eligible.length + " eligible team" + (eligible.length === 1 ? "" : "s") + " available. Choose from the dropdown.";
+      }
+
+      function eventDescription(event) {
+        var packageNumber = "Box " + String(event.boxId).padStart(2, "0");
+        var team = event.teamId ? getTeam(event.teamId) : null;
+        if (event.type === "package-shown") return packageNumber + " shown to players.";
+        if (event.type === "base-price-set") return packageNumber + " base price set to " + amountText(event.amount) + " GC.";
+        if (event.type === "package-unsold") return packageNumber + " marked unsold.";
+        if (event.type === "sale-recorded") {
+          return packageNumber + " awarded to " + escapeHtml(team ? team.name : "the recorded team") +
+            " for " + amountText(event.amount) + " GC.";
+        }
+        if (event.type === "box-opened") {
+          return escapeHtml(team ? team.name : "The team") + " opened " + packageNumber + ".";
+        }
+        return "Round 1 event recorded.";
+      }
+
+      function renderHistory() {
+        var history = state.history;
+        document.getElementById("history-list").innerHTML = history.length
+          ? history.map(function (event) {
+            return '<div class="history-item"><time class="history-time" datetime="' +
+              new Date(event.at).toISOString() + '">' + escapeHtml(new Date(event.at).toLocaleString()) +
+              '</time><span class="history-text">' + eventDescription(event) + "</span></div>";
+          }).join("")
+          : '<p class="empty-state">No packages have been shown and no results have been recorded.</p>';
+      }
+
+      function render() {
+        renderPicker();
+        renderPackageRegister();
+        renderDocket();
+        renderRoster();
+        renderSaleForm();
+        renderHistory();
+      }
+
+      function run(action, successMessage) {
+        try {
+          state = action();
+          render();
+          if (successMessage) announce(successMessage, "success");
+          return true;
+        } catch (error) {
+          showError(error);
+          return false;
+        }
+      }
+
+      function parseAmount(input, label) {
+        var value = input.value.trim();
+        if (!/^\d+$/.test(value)) throw new Error(label + " must be a non-negative whole number of GC.");
+        var amount = Number(value);
+        if (!Number.isSafeInteger(amount)) throw new Error(label + " is too large to record.");
+        return amount;
+      }
+
+      function makeCode() {
+        var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var values = new Uint8Array(6);
+        var index;
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(values);
+        } else {
+          for (index = 0; index < values.length; index += 1) {
+            values[index] = Math.floor(Math.random() * 256);
+          }
+        }
+        var code = "ECO-";
+        for (index = 0; index < values.length; index += 1) {
+          code += alphabet.charAt(values[index] % alphabet.length);
+        }
+        return code;
+      }
+
+      picker.addEventListener("change", function () {
+        selectedBoxId = currentSelection();
+        renderDocket();
+      });
+      saleSearch.addEventListener("input", renderSaleForm);
+
+      document.getElementById("save-price").addEventListener("click", function () {
+        try {
+          var amount = parseAmount(basePrice, "Base price");
+          run(function () {
+            return api.setBasePrice(selectedBoxId, amount);
+          }, "Base price saved for Box " + String(selectedBoxId).padStart(2, "0") + ".");
+        } catch (error) {
+          showError(error);
+        }
+      });
+
+      document.getElementById("show-package").addEventListener("click", function () {
+        run(function () {
+          return api.showPackage(selectedBoxId);
+        }, "Box " + String(selectedBoxId).padStart(2, "0") + " is now shown to players.");
+      });
+
+      document.getElementById("mark-unsold").addEventListener("click", function () {
+        if (state.currentBoxId === null) return;
+        var boxNumber = state.currentBoxId;
+        run(function () {
+          return api.markUnsold(boxNumber);
+        }, "Box " + String(boxNumber).padStart(2, "0") + " marked unsold.");
+      });
+
+      document.getElementById("sale-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        try {
+          if (state.currentBoxId === null) throw new Error("Show a package before recording a sale.");
+          var boxId = state.currentBoxId;
+          var winnerId = saleTeam.value;
+          var winner = getTeam(winnerId);
+          var amount = parseAmount(saleAmount, "Final sale amount");
+          if (!winner) throw new Error("Select an eligible team.");
+          var confirmed = window.confirm(
+            "Record the physical sale of Box " + String(boxId).padStart(2, "0") +
+            " to " + winner.name + " for " + amountText(amount) +
+            " GC? This assigns the box to that team."
+          );
+          if (!confirmed) return;
+          var recorded = run(function () {
+            return api.recordSale(boxId, winnerId, amount);
+          }, "Sale recorded: Box " + String(boxId).padStart(2, "0") + " awarded to " + winner.name + ".");
+          if (recorded) saleAmount.value = "";
+        } catch (error) {
+          showError(error);
+        }
+      });
+
+      document.getElementById("team-roster").addEventListener("submit", function (event) {
+        var form = event.target.closest("[data-team-name-form]");
+        if (!form) return;
+        event.preventDefault();
+        var id = form.getAttribute("data-team-name-form");
+        var input = form.elements.teamName;
+        if (!input.value.trim()) {
+          showError(new Error("Enter a team name before saving."));
+          return;
+        }
+        var saved = run(function () {
+          var nextState = api.saveTeamName(id, input.value);
+          if (addingTeamId === id) addingTeamId = null;
+          return nextState;
+        }, "Team name saved.");
+        if (saved && document.getElementById("team-name-" + id)) {
+          document.getElementById("team-name-" + id).blur();
+        }
+      });
+
+      document.getElementById("team-roster").addEventListener("click", function (event) {
+        var cancelButton = event.target.closest("[data-cancel-team]");
+        if (cancelButton) {
+          var cancelledId = cancelButton.getAttribute("data-cancel-team");
+          addingTeamId = null;
+          run(function () {
+            return api.cancelNewTeam(cancelledId);
+          }, "New team entry cancelled.");
+          return;
+        }
+        var deleteButton = event.target.closest("[data-delete-team]");
+        if (deleteButton) {
+          var deleteId = deleteButton.getAttribute("data-delete-team");
+          var deleteTarget = getTeam(deleteId);
+          if (!deleteTarget) {
+            showError(new Error("That team is no longer in the roster."));
+            return;
+          }
+          if (api.findAwardForTeam(state, deleteId)) {
+            showError(new Error("A team with an awarded box cannot be deleted."));
+            return;
+          }
+          var deletedName = deleteTarget.name.trim() || "Team " + String(teamNumber(deleteTarget)).padStart(2, "0");
+          if (!window.confirm("Delete " + deletedName + " from the team roster? Its code will stop working.")) return;
+          if (addingTeamId === deleteId) addingTeamId = null;
+          run(function () {
+            return api.deleteTeam(deleteId);
+          }, deletedName + " deleted from the roster.");
+          return;
+        }
+        var button = event.target.closest("[data-issue-code]");
+        if (!button) return;
+        var id = button.getAttribute("data-issue-code");
+        try {
+          var code = "";
+          var attempts;
+          for (attempts = 0; attempts < 100; attempts += 1) {
+            var candidate = makeCode();
+            var inUse = state.teams.some(function (team) {
+              return team.id !== id && team.code === candidate;
+            });
+            if (!inUse) {
+              code = candidate;
+              break;
+            }
+          }
+          if (!code) throw new Error("Could not generate an unused team code. Try again.");
+          run(function () {
+            return api.saveTeamCode(id, code);
+          }, "A unique demo code was issued.");
+        } catch (error) {
+          showError(error);
+        }
+      });
+
+      addTeamButton.addEventListener("click", function () {
+        var added = run(function () {
+          return api.addTeam();
+        }, "New team row added. Enter and save its name.");
+        if (!added) return;
+        addingTeamId = state.teams[state.teams.length - 1].id;
+        renderRoster();
+        document.getElementById("team-name-" + addingTeamId).focus();
+      });
+
+      saveTeamTargetButton.addEventListener("click", function () {
+        var value = teamTargetInput.value.trim();
+        if (!/^\d+$/.test(value)) {
+          showError(new Error("The planning target must be a positive whole number."));
+          return;
+        }
+        var target = Number(value);
+        if (!Number.isSafeInteger(target) || target < 1) {
+          showError(new Error("The planning target must be a positive whole number."));
+          return;
+        }
+        run(function () {
+          return api.setTeamTargetCount(target);
+        }, "Planning target set to " + target + ". It does not limit the roster.");
+      });
+
+      try {
+        state = api.read();
+        render();
+        announce("Round 1 local bridge ready. Both pages must use this browser profile and origin.", "");
+        api.subscribe(function (nextState, error) {
+          if (error) {
+            showError(error);
+            return;
+          }
+          state = nextState;
+          render();
+        });
+      } catch (error) {
+        showError(error);
+        document.querySelectorAll("button, input, select").forEach(function (control) {
+          control.disabled = true;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

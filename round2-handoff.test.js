@@ -1,0 +1,21 @@
+const fs=require('fs'),vm=require('vm');
+const store=()=>{const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}};
+const w={localStorage:store(),sessionStorage:store(),addEventListener(){},removeEventListener(){},dispatchEvent(){},CustomEvent:function(){}};w.window=w;
+const ctx=vm.createContext(w);
+vm.runInContext(fs.readFileSync(require('path').join(__dirname,'eco_arena_round1.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(require('path').join(__dirname,'round2-handoff.js'),'utf8'),ctx);
+const R1=w.ECOArenaRound1,H=w.ECOArenaRound2Handoff;let ok=0;const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(m+': '+JSON.stringify(a)+' != '+JSON.stringify(b));ok++};
+(async()=>{
+eq((await H.getSession()).status,'no-team','no team');
+R1.addTeam();let s=R1.read();const id=s.teams[0].id;R1.saveTeamName(id,'Green Squad');R1.saveTeamCode(id,'ECO-ABC234');
+H.setLocalTeam(id);eq((await H.getSession()).status,'no-box','no box');
+R1.setBasePrice(7,100);R1.showPackage(7);R1.recordSale(7,id,150);
+let r=await H.getSession();eq(r.status,'locked','locked');eq(r.box.factory,'Paper','box7 factory');eq(r.box.resource,'Cotton','box7 resource');
+R1.openAwardedBox(id);r=await H.getSession();eq(r.status,'ready','ready');eq(r.box.items.length,8,'8 items');eq(r.box.items[4].populationRange,'150-300','tier5 range');
+eq(r.box.items[6].recipe,null,'no recipe invented');eq(r.box.items[7].classification,'unconfirmed','resource unconfirmed');eq(r.team.name,'Green Squad','team');
+eq(H.compareWithGuide([{boxId:7,factory:'Paper',resource:'Cotton'},{boxId:9,factory:'Oil',resource:'Sheep farm'}]).length,1,'conflict recorded');
+H.setProvider({source:'backend',getCurrentTeam:()=>Promise.resolve({id:'b1',name:'Backend Team'}),getAwardedBox:()=>({boxId:1,land:'Land 1',houseTiers:[1,2,3,4,5],factory:'Dairy',resource:'Bamboo',unlocked:true}),getSavedState:()=>({x:1})});
+r=await H.getSession();eq([r.status,r.source,r.saved.x],['ready','backend',1],'backend provider');
+let threw=false;try{H.setProvider({})}catch(e){threw=true}eq(threw,true,'bad provider rejected');
+H.useLocalPrototypeProvider();H.clearLocalTeam();eq((await H.getSession()).status,'no-team','cleared');
+console.log('PASS',ok,'assertions');})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
