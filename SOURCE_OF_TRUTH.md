@@ -1,6 +1,6 @@
 # ECO ARENA — Source of Truth
 
-Last updated: 2026-12-06 (written from a chat session; see "Verification limits")
+Last updated: 2026-12-08 (Round 1 catalog cross-checked against the revised guide)
 Related: [PROGRESS.md](PROGRESS.md) · [Handoff 2026-12-06](HANDOFF_2026-12-06_ARTIFACT_AND_PROMPTS.md) · [Stage 15](STAGE_15_ROUND_ONE_AUCTION.md) · [Stage 16](STAGE_16_ROUND2_TOWNSHIP.md)
 
 ## 1. Confirmed rules and organizer decisions
@@ -9,32 +9,42 @@ Priority: (1) latest organizer update, (2) 20-team target, (3) earlier docs wher
 - A team with an awarded box cannot be deleted. This preserves recorded sale assignments.
 - The Round 2 map prototype uses the same land type for every team; its current label, **Common Township Land**, is provisional. This is separate from the Round 1 auction package named **Land 1**.
 - Round 1 is a physical auction. The website displays the host-selected package and opening/base price; bidding happens in person and is not entered online. The host manually records the winning team and final sale amount.
-- Each Round 1 box contains exactly eight items: House Tiers 1–5, Land 1, one factory, and one resource. The combinations below are the exact task-provided organizer table. The original mystery-box PDF was not available in the workspace or shared attachments during Stage 15.1.
+- Each Round 1 box contains exactly eight items: House Tiers 1–5, Land 1, one factory, and one resource. The combinations below follow the revised organizer guide, with the Box 3 correction applied: the guide lists Cow farm, but the organizer corrected it to Fruits. Box 21 remains unchanged, so the two boxes have the same factory-resource pairing.
 
 ### Round 1 physical-auction boxes
 
 | Box | Land | Factory | Resource |
 |---:|---|---|---|
 | 1 | Land 1 | Dairy | Bamboo |
-| 2 | Land 1 | Bakery | Wood |
+| 2 | Land 1 | Bakery | Sugarcane |
 | 3 | Land 1 | Feed mill | Fruits |
-| 4 | Land 1 | Sugar factory | Cotton |
-| 5 | Land 1 | Furniture | Sunflower |
-| 6 | Land 1 | Water purification | Wheat |
-| 7 | Land 1 | Textile | Cow farm |
-| 8 | Land 1 | Paper | Groundnut |
-| 9 | Land 1 | Jam and juice | Sheep farm |
-| 10 | Land 1 | Oil | Poultry |
-| 11 | Land 1 | Dairy | Sugarcane |
-| 12 | Land 1 | Bakery | Bamboo |
-| 13 | Land 1 | Feed mill | Wood |
-| 14 | Land 1 | Sugar factory | Fruits |
-| 15 | Land 1 | Furniture | Wheat |
-| 16 | Land 1 | Water purification | Cotton |
-| 17 | Land 1 | Textile | Sunflower |
-| 18 | Land 1 | Paper | Cow farm |
-| 19 | Land 1 | Jam and juice | Sugarcane |
-| 20 | Land 1 | Oil | Sheep farm |
+| 4 | Land 1 | Sugar factory | Wheat |
+| 5 | Land 1 | Furniture | Cotton |
+| 6 | Land 1 | Textile | Wood |
+| 7 | Land 1 | Paper | Cotton |
+| 8 | Land 1 | Jam and juice | Wheat |
+| 9 | Land 1 | Oil | Cotton |
+| 10 | Land 1 | Dairy | Wood |
+| 11 | Land 1 | Bakery | Fruits |
+| 12 | Land 1 | Feed mill | Bamboo |
+| 13 | Land 1 | Sugar factory | Bamboo |
+| 14 | Land 1 | Furniture | Bamboo |
+| 15 | Land 1 | Textile | Groundnut |
+| 16 | Land 1 | Paper | Wood |
+| 17 | Land 1 | Jam and juice | Bamboo |
+| 18 | Land 1 | Oil | Bamboo |
+| 19 | Land 1 | Dairy | Fruits |
+| 20 | Land 1 | Bakery | Cotton |
+| 21 | Land 1 | Feed mill | Fruits |
+| 22 | Land 1 | Sugar factory | Wood |
+| 23 | Land 1 | Furniture | Fruits |
+| 24 | Land 1 | Textile | Fruits |
+| 25 | Land 1 | Paper | Fruits |
+| 26 | Land 1 | Jam and juice | Wood |
+| 27 | Land 1 | Oil | Sugarcane |
+| 28 | Land 1 | Dairy | Cotton |
+| 29 | Land 1 | Dairy | Sheep farm |
+| 30 | Land 1 | Oil | Fruits |
 
 - One box per team is a **prototype default** for preventing duplicate awards; it is not an organizer-confirmed auction rule.
 - The existing project currency label is Green Coins (GC), which the Round 1 host uses for manually entered opening/base and final sale amounts. No default price, team starting budget, bidding increments, minimum-sale relation, or automated winner rule is supplied.
@@ -69,11 +79,11 @@ The following are historical Round 2/reference-artifact assumptions only. They d
 - Box contents shown to Round 2: five house tiers (population range display-only), land, factory, and resource. Factory recipes remain an empty config because none are confirmed; a factory with no recipe must show as inactive.
 
 ### Recorded conflicts (not resolved by guessing)
-1. The organizer's mystery-box guide file was not provided. The 20-box table above and `eco_arena_round1.js` are used as the authority. `compareWithGuide()` will list differences once guide rows are available.
+1. The revised organizer guide supplies the 30-box table above. Box 3's organizer correction and its duplicate of Box 21 are recorded in conflict 5.
 2. `eco_arena.html` assigns factories by team number (11 pairs, `i mod 11`) and uses invented prices; Stage 2 replaces this with the awarded box.
 3. Label spelling differs between the map page (Sheepfarm, Wheat production, cotton) and Round 1 (Sheep farm, Wheat, Cotton). Round 1 spellings are used for Round 2 until the guide says otherwise.
 4. Whether a resource label (Cow farm, Poultry, Bamboo…) is an input item, a source building, or both is unconfirmed; items carry `classification: “unconfirmed”`.
-5. Box 3 (Feed Mill + Fruits) corrected per organizer guide; this duplicates Box 21 in the revised 30-box guide. The correction is kept and the conflict is recorded without changing Box 21.
+5. The revised guide lists Box 3 as Feed mill + Cow farm. The organizer corrected it to Feed mill + Fruits; Box 21 remains Feed mill + Fruits, so the pairing is duplicated. The adapter and table apply the correction without changing Box 21.
 6. Project-root inspection on 2026-12-06 found `eco_arena_auction.html` (21,990 bytes) to be the current Round 1 player page: it contains team sign-in and the “Open your box” action. `eco_arena_auction_1.html` is not present. Confirmed for Stage 1 setup; do not infer a different page from earlier attachment names.
 
 ## 4. Open questions for the event planners
