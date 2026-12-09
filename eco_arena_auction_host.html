@@ -118,20 +118,10 @@
       padding: 21px 22px 18px;
       border: 1px solid var(--line);
       border-left: 4px solid var(--brass);
+      border-radius: 12px;
       background: var(--ink);
     }
-    .docket::after {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 34px;
-      height: 34px;
-      border-bottom: 1px solid var(--line);
-      border-left: 1px solid var(--line);
-      background: var(--forest);
-      content: "";
-    }
-    .docket-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .docket-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; position: relative; z-index: 2; }
     .package-number { margin: 0; color: var(--brass); font: 600 13px "JetBrains Mono", monospace; }
     .package-status { color: var(--leaf); font-size: 12px; }
     .package-status[data-status="unsold"] { color: var(--brass); }
@@ -168,45 +158,192 @@
       min-height: 42px;
       padding: 10px 15px;
       border: 1px solid var(--leaf);
-      border-radius: 7px;
+      border-radius: 12px;
       background: var(--leaf);
       color: var(--ink);
       font-weight: 700;
+      transition: background .16s ease, border-color .16s ease, opacity .16s ease, box-shadow .16s ease;
+    }
+    .button:focus-visible, .mini-button:focus-visible, input:focus-visible, select:focus-visible, .filter-chip:focus-visible {
+      outline: 2px solid var(--leaf);
+      outline-offset: 2px;
     }
     .button.secondary { border-color: var(--line); background: transparent; color: var(--text); }
-    .button.gold { border-color: var(--brass); background: var(--brass); }
+    .button.gold {
+      border-color: #fbbf24;
+      background: #fbbf24;
+      color: #06150d;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, .35);
+    }
+    .button.gold:hover:not(:disabled) { background: #fcd34d; border-color: #fcd34d; }
+    .button.gold:disabled { opacity: .42; box-shadow: none; cursor: not-allowed; }
     .button.danger { border-color: var(--danger); background: transparent; color: var(--danger); }
     .current-alert { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
     .current-alert strong { color: var(--leaf); font-weight: 600; }
 
-    .sale-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, .75fr); gap: 12px; }
+    .sale-form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(150px, .75fr); gap: 12px; align-items: start; }
     .sale-form .button-row, .sale-team-results { grid-column: 1 / -1; margin-top: 0; }
-    .sale-team-results { margin: -4px 0 2px; color: var(--muted); font-size: 11px; }
+    .sale-team-results { margin: -2px 0 2px; color: var(--muted); font-size: 12px; }
+    .sale-combobox { position: relative; }
+    .sale-search-wrap { position: relative; }
+    .sale-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--leaf); pointer-events: none; }
+    input.sale-search-input {
+      padding: 10px 36px 10px 38px;
+      border-radius: 12px;
+      min-height: 44px;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    input.sale-search-input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(99, 240, 152, .22); }
+    .sale-search-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border: 0; border-radius: 8px;
+      background: transparent; color: var(--muted); font-size: 16px; cursor: pointer;
+    }
+    .sale-search-clear:hover { color: var(--text); background: rgba(255,255,255,.06); }
+    .sale-dropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+      display: grid; gap: 4px; max-height: 260px; padding: 6px; overflow-y: auto;
+      border: 1px solid var(--line); border-radius: 12px; background: #07190f;
+      box-shadow: 0 14px 32px rgba(0,0,0,.55);
+    }
+    .sale-dropdown[hidden] { display: none; }
+    .sale-option {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; min-height: 40px; padding: 8px 10px;
+      border: 1px solid transparent; border-radius: 8px; background: transparent;
+      color: var(--text); text-align: left; font-size: 13px; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .sale-option:hover:not(:disabled), .sale-option.is-active:not(:disabled) { border-color: var(--line); background: var(--forest); }
+    .sale-option:disabled { opacity: .52; cursor: not-allowed; color: var(--muted); }
+    .sale-option mark { background: rgba(99, 240, 152, .25); color: #fff; border-radius: 3px; padding: 0 2px; }
+    .sale-option-reason { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .sale-chip {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
+      border: 1px solid var(--leaf); border-radius: 12px; background: rgba(99,240,152,.12);
+      color: var(--text); font-size: 13px; font-weight: 600;
+    }
+    .sale-chip-clear {
+      border: 0; border-radius: 999px; width: 22px; height: 22px;
+      background: rgba(255,255,255,.12); color: var(--text); cursor: pointer;
+    }
     .prototype-rule { margin: 13px 0 0; color: var(--muted); font-size: 11px; }
     .prototype-rule strong { color: var(--brass); font-weight: 600; }
 
-    .roster-list { display: grid; gap: 8px; max-height: 580px; overflow: auto; padding-right: 3px; }
-    .team-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(128px, .7fr);
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(40, 82, 58, .7);
+    .roster-progress { margin: 8px 0 12px; display: grid; gap: 6px; }
+    .roster-progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .roster-progress-meta strong { color: var(--text); font-family: "JetBrains Mono", monospace; }
+    .roster-progress-track { height: 6px; border-radius: 999px; background: var(--ink); border: 1px solid var(--line); overflow: hidden; }
+    .roster-progress-fill { height: 100%; background: var(--leaf); transition: width .2s ease; }
+
+    .bulk-add-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .bulk-add-row input { width: 84px; min-height: 38px; padding: 6px 10px; border-radius: 10px; }
+    .roster-toolbar { display: grid; gap: 8px; margin-bottom: 12px; }
+    .roster-filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-chip {
+      min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--ink); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
     }
-    .team-row:last-child { border-bottom: 0; }
-    .team-name-form { display: flex; align-items: end; gap: 7px; min-width: 0; }
-    .team-name-form .field { flex: 1; }
-    .team-name-form input { min-height: 39px; padding: 8px 10px; }
-    .mini-button { min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-raised); color: var(--text); font-size: 11px; font-weight: 600; }
+    .filter-chip[aria-pressed="true"] { background: rgba(99, 240, 152, .16); border-color: var(--leaf); color: var(--leaf); }
+
+    .roster-list { display: grid; gap: 10px; max-height: 620px; overflow: auto; padding-right: 3px; }
+    .team-card {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid rgba(40, 82, 58, .85);
+      border-radius: 12px;
+      background: rgba(6, 20, 12, .72);
+      transition: border-color .16s ease;
+    }
+    .team-card:hover { border-color: var(--line); }
+    .team-card-main {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .team-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 38px; border-radius: 8px; background: var(--ink); border: 1px solid var(--line);
+      color: var(--muted); font: 600 12px "JetBrains Mono", monospace;
+    }
+    .team-name-form { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .team-name-form input { min-height: 38px; height: 38px; padding: 6px 10px; border-radius: 8px; }
+    .save-tick { color: var(--leaf); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .team-inline-error { color: var(--danger); font-size: 12px; margin: 0; }
+    .team-card-meta {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .team-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .code-badge-wrap {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 32px; padding: 3px 6px 3px 10px;
+      border: 1px solid rgba(224, 179, 86, .35); border-radius: 8px; background: rgba(224, 179, 86, .08);
+    }
+    .team-code { color: var(--brass); font: 600 12px "JetBrains Mono", monospace; }
+    .copy-code-btn {
+      min-height: 24px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--ink); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: background .15s ease;
+    }
+    .copy-code-btn:hover { background: var(--forest); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 30px; padding: 4px 11px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; line-height: 1.2;
+    }
+    .status-pill.opened { background: #0d9488; color: #f0fdfa; border: 1px solid #14b8a6; }
+    .status-pill.awarded { background: rgba(34, 197, 94, .18); color: #86efac; border: 1px solid #22c55e; }
+    .status-pill.unassigned { background: transparent; color: #cbd5e1; border: 1px solid #64748b; font-weight: 600; }
+    .team-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .mini-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 38px; height: 38px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel-raised); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+    }
+    .mini-button:hover:not(:disabled) { border-color: var(--leaf); }
+    .mini-button:disabled { opacity: .45; cursor: not-allowed; }
     .mini-button.danger { border-color: var(--danger); background: transparent; color: var(--danger); }
     .team-code-area { display: grid; align-content: end; justify-items: start; gap: 6px; }
     .team-code { color: var(--brass); font: 600 12px "JetBrains Mono", monospace; overflow-wrap: anywhere; }
     .team-award { color: var(--tide); font-size: 10px; }
-    .team-placeholder { color: var(--muted); font-size: 11px; }
-    .team-target-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; margin: 14px 0 7px; }
-    .team-target-note { margin: 0 0 16px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .team-placeholder { color: var(--muted); font-size: 12px; }
+    .team-target-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 12px 0 7px; }
+    .team-target-note { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
     .availability-notice { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--danger); border-left: 4px solid var(--danger); background: var(--forest); color: var(--text); font-size: 13px; line-height: 1.5; }
     .availability-notice strong { color: var(--danger); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: rgba(2, 10, 6, .76);
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal-card {
+      width: min(440px, 100%); padding: 22px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--forest);
+      box-shadow: 0 20px 50px rgba(0,0,0,.6); display: grid; gap: 14px;
+    }
+    .modal-card h3 { margin: 0; font-size: 18px; }
+    .modal-card p { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .toast-copy {
+      position: fixed; right: 20px; bottom: 20px; z-index: 70;
+      padding: 10px 14px; border-radius: 10px; border: 1px solid var(--leaf);
+      background: #07190f; color: var(--leaf); font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0,0,0,.5);
+    }
+    .toast-copy[hidden] { display: none; }
+    @media (max-width: 720px) {
+      .sale-form { grid-template-columns: 1fr; }
+      .team-card-main { grid-template-columns: 34px minmax(0, 1fr); }
+      .team-card-main .team-actions { grid-column: 1 / -1; }
+    }
 
     .history-list { display: grid; gap: 0; max-height: 350px; overflow: auto; }
     .history-item { display: grid; grid-template-columns: minmax(150px, .45fr) minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(40, 82, 58, .7); }
@@ -268,11 +405,29 @@
         </div>
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
-      <p class="availability-notice" role="status"><strong>Round 1 availability: backend control unavailable.</strong> This local host desk cannot open or close player access. Player sign-in remains closed until the backend provides an authoritative gate.</p>
+      <div id="availability-bar" class="availability-notice" role="status" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <span id="availability-text"><strong>Round 1 availability: backend control unavailable.</strong> This local host desk cannot open or close player access. Player sign-in remains closed until the backend provides an authoritative gate.</span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <button id="toggle-round1-btn" class="button secondary" type="button" hidden>Open Round 1</button>
+          <button id="host-signout-btn" class="button secondary" type="button" hidden>Sign out</button>
+        </span>
+      </div>
     </header>
 
+    <section id="host-auth-panel" class="panel" aria-labelledby="host-auth-heading" hidden style="max-width:460px;margin:0 auto 20px">
+      <h2 id="host-auth-heading">Host sign-in required</h2>
+      <p class="panel-note">Enter the host passcode to manage teams, packages, and Round 1 availability.</p>
+      <form id="host-auth-form" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px">
+        <div class="field" style="flex:1;min-width:200px">
+          <label for="host-passcode">Host passcode</label>
+          <input id="host-passcode" type="password" autocomplete="current-password" placeholder="Enter host passcode" required>
+        </div>
+        <button class="button" type="submit">Sign in as Host</button>
+      </form>
+    </section>
+
     <main>
-      <div class="workbench">
+      <div id="host-workbench" class="workbench">
         <div class="column">
           <section class="panel" aria-labelledby="package-heading">
             <div class="panel-head">
@@ -303,12 +458,20 @@
             <p class="panel-note">Enter only the winner and final amount confirmed by the host. No bids or bidding details are stored.</p>
             <form id="sale-form" class="sale-form">
               <div class="field">
-                <label for="team-search">Search team names</label>
-                <input id="team-search" type="search" autocomplete="off" placeholder="Type a team name">
-              </div>
-              <div class="field">
-                <label for="sale-team">Choose winning team</label>
-                <select id="sale-team"></select>
+                <label for="team-search">Winning team</label>
+                <div id="sale-combobox" class="sale-combobox">
+                  <div id="sale-search-wrap" class="sale-search-wrap">
+                    <svg class="sale-search-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="2"></circle>
+                      <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                    </svg>
+                    <input id="team-search" class="sale-search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sale-team-dropdown" autocomplete="off" placeholder="Search by name, # or code">
+                    <button id="clear-sale-search" class="sale-search-clear" type="button" aria-label="Clear team search" hidden>×</button>
+                  </div>
+                  <div id="sale-team-dropdown" class="sale-dropdown" role="listbox" aria-label="Teams" hidden></div>
+                </div>
+                <div id="sale-selected-chip" hidden></div>
+                <input id="sale-team" name="saleTeam" type="hidden">
               </div>
               <div class="field">
                 <label for="sale-amount">Final sale amount (GC)</label>
@@ -316,7 +479,7 @@
               </div>
               <p id="sale-team-results" class="sale-team-results" role="status" aria-live="polite"></p>
               <div class="button-row">
-                <button id="record-sale" class="button gold" type="submit">Confirm and record sale</button>
+                <button id="record-sale" class="button gold" type="submit" disabled>Confirm and record sale</button>
                 <button id="mark-unsold" class="button danger" type="button">Mark package unsold</button>
               </div>
             </form>
@@ -342,6 +505,29 @@
               <button id="save-team-target" class="mini-button" type="button">Save target</button>
             </div>
             <p class="team-target-note">The target is informational only and does not limit Add team. Issue each saved team a unique demo code for player sign-in; codes stay in this browser’s local storage.</p>
+            <div class="roster-progress">
+              <div class="roster-progress-meta">
+                <span>Roster progress</span>
+                <strong id="roster-progress-text">0 / 20 target</strong>
+              </div>
+              <div class="roster-progress-track" aria-hidden="true">
+                <div id="roster-progress-fill" class="roster-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="bulk-add-row">
+              <label for="bulk-add-count" class="field-label" style="margin-right:4px">Bulk add</label>
+              <input id="bulk-add-count" type="number" min="1" max="50" step="1" value="5" aria-label="Number of teams to add">
+              <button id="bulk-add-btn" class="mini-button" type="button">Add N teams</button>
+            </div>
+            <div class="roster-toolbar">
+              <input id="roster-filter-search" type="search" autocomplete="off" placeholder="Filter teams by name, # or code">
+              <div class="roster-filter-row" role="group" aria-label="Filter teams by status">
+                <button class="filter-chip" type="button" data-roster-filter="all" aria-pressed="true">All</button>
+                <button class="filter-chip" type="button" data-roster-filter="unassigned" aria-pressed="false">Unassigned</button>
+                <button class="filter-chip" type="button" data-roster-filter="opened" aria-pressed="false">Opened</button>
+                <button class="filter-chip" type="button" data-roster-filter="awarded" aria-pressed="false">Awarded</button>
+              </div>
+            </div>
             <div id="team-roster" class="roster-list"></div>
           </section>
         </div>
@@ -369,12 +555,28 @@
     </main>
   </div>
 
+  <div id="sale-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sale-confirm-title" hidden>
+    <div class="modal-card">
+      <h3 id="sale-confirm-title">Confirm physical sale</h3>
+      <p id="sale-confirm-message"></p>
+      <div class="modal-actions">
+        <button id="sale-confirm-cancel" class="button secondary" type="button">Cancel</button>
+        <button id="sale-confirm-ok" class="button gold" type="button">Confirm award</button>
+      </div>
+    </div>
+  </div>
+  <div id="copy-toast" class="toast-copy" role="status" aria-live="polite" hidden>Copied ✓</div>
+
   <script src="eco_arena_round1.js"></script>
+  <script src="eco_arena_backend.js"></script>
   <script>
     (function () {
       "use strict";
 
       var api = window.ECOArenaRound1;
+      var backend = window.ECOArenaBackend;
+      var useBackend = !!(backend && backend.isAvailable());
+      var store = useBackend ? backend : api;
       var packages = api.getPackages();
       var selectedBoxId = 1;
       var state = null;
@@ -382,9 +584,30 @@
       var picker = document.getElementById("box-picker");
       var basePrice = document.getElementById("base-price");
       var saleSearch = document.getElementById("team-search");
+      var saleCombobox = document.getElementById("sale-combobox");
+      var saleSearchWrap = document.getElementById("sale-search-wrap");
+      var saleDropdown = document.getElementById("sale-team-dropdown");
+      var saleSelectedChip = document.getElementById("sale-selected-chip");
+      var clearSaleSearchButton = document.getElementById("clear-sale-search");
       var saleTeam = document.getElementById("sale-team");
       var saleTeamResults = document.getElementById("sale-team-results");
       var saleAmount = document.getElementById("sale-amount");
+      var rosterFilterSearch = document.getElementById("roster-filter-search");
+      var rosterProgressText = document.getElementById("roster-progress-text");
+      var rosterProgressFill = document.getElementById("roster-progress-fill");
+      var bulkAddCount = document.getElementById("bulk-add-count");
+      var bulkAddBtn = document.getElementById("bulk-add-btn");
+      var saleConfirmModal = document.getElementById("sale-confirm-modal");
+      var saleConfirmMessage = document.getElementById("sale-confirm-message");
+      var saleConfirmCancel = document.getElementById("sale-confirm-cancel");
+      var saleConfirmOk = document.getElementById("sale-confirm-ok");
+      var copyToast = document.getElementById("copy-toast");
+      var rosterFilter = "all";
+      var savedTeamTicks = Object.create(null);
+      var rosterErrors = Object.create(null);
+      var saleDropdownOpen = false;
+      var saleActiveIdx = -1;
+      var pendingSale = null;
       var addTeamButton = document.getElementById("add-team");
       var teamCount = document.getElementById("team-count");
       var teamTargetInput = document.getElementById("team-target");
@@ -394,6 +617,16 @@
       var showButton = document.getElementById("show-package");
       var saleButton = document.getElementById("record-sale");
       var unsoldButton = document.getElementById("mark-unsold");
+      var hostAuthPanel = document.getElementById("host-auth-panel");
+      var hostAuthForm = document.getElementById("host-auth-form");
+      var hostPasscodeInput = document.getElementById("host-passcode");
+      var hostWorkbench = document.getElementById("host-workbench");
+      var availabilityBar = document.getElementById("availability-bar");
+      var availabilityText = document.getElementById("availability-text");
+      var toggleRound1Btn = document.getElementById("toggle-round1-btn");
+      var hostSignOutBtn = document.getElementById("host-signout-btn");
+      var hostAuthenticated = false;
+      var eventsUnsub = null;
 
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, function (character) {
@@ -417,7 +650,39 @@
       }
 
       function showError(error) {
+        if (useBackend && error && (error.status === 401 || error.status === 403)) {
+          setHostAuthState(false);
+        }
         announce(error && error.message ? error.message : "The action could not be completed.", "error");
+      }
+
+      function setHostAuthState(isAuthed) {
+        hostAuthenticated = Boolean(isAuthed);
+        if (!useBackend) return;
+        if (hostAuthPanel) hostAuthPanel.hidden = hostAuthenticated;
+        if (hostWorkbench) hostWorkbench.hidden = !hostAuthenticated;
+        if (hostSignOutBtn) hostSignOutBtn.hidden = !hostAuthenticated;
+        if (toggleRound1Btn) toggleRound1Btn.hidden = !hostAuthenticated;
+      }
+
+      function syncAvailabilityUI() {
+        if (!useBackend || !availabilityText || !toggleRound1Btn) return;
+        if (!hostAuthenticated) {
+          availabilityText.innerHTML = "<strong>Host sign-in required.</strong> Sign in as host to manage Round 1 player availability.";
+          toggleRound1Btn.hidden = true;
+          return;
+        }
+        var isOpen = Boolean(state && state.round1Open);
+        toggleRound1Btn.hidden = false;
+        if (isOpen) {
+          availabilityBar.style.borderColor = "var(--accent, #2e7d32)";
+          availabilityText.innerHTML = "<strong>Round 1 player access: OPEN.</strong> Teams can sign in with their host-issued codes.";
+          toggleRound1Btn.textContent = "Close Round 1";
+        } else {
+          availabilityBar.style.borderColor = "";
+          availabilityText.innerHTML = "<strong>Round 1 player access: CLOSED.</strong> Player sign-in is locked until you open Round 1.";
+          toggleRound1Btn.textContent = "Open Round 1";
+        }
       }
 
       function getTeam(id) {
@@ -516,6 +781,16 @@
               : "No package is currently displayed to players.";
       }
 
+      function highlightMatch(text, query) {
+        if (!query) return escapeHtml(text);
+        var lower = String(text).toLocaleLowerCase();
+        var idx = lower.indexOf(query);
+        if (idx === -1) return escapeHtml(text);
+        return escapeHtml(text.slice(0, idx)) +
+          "<mark>" + escapeHtml(text.slice(idx, idx + query.length)) + "</mark>" +
+          escapeHtml(text.slice(idx + query.length));
+      }
+
       function renderRoster() {
         var configured = state.teams.filter(function (team) {
           return team.name.trim();
@@ -524,77 +799,170 @@
         var draft = addingTeamId
           ? state.teams.filter(function (team) { return team.id === addingTeamId; })[0]
           : null;
-        var visibleTeams = state.teams.slice();
+
+        var target = state.teamTargetCount || 20;
+        var pct = Math.min(100, Math.round((configured.length / Math.max(1, target)) * 100));
         teamCount.textContent = configured.length + " teams in roster";
-        teamTargetInput.value = String(state.teamTargetCount);
+        rosterProgressText.textContent = configured.length + " / " + target + " target";
+        rosterProgressFill.style.width = pct + "%";
+        teamTargetInput.value = String(target);
         addTeamButton.disabled = !!draft;
 
-        if (!visibleTeams.length) {
+        var query = (rosterFilterSearch ? rosterFilterSearch.value : "").trim().toLocaleLowerCase();
+        var visibleTeams = state.teams.filter(function (team) {
+          var award = api.findAwardForTeam(state, team.id);
+          if (rosterFilter === "unassigned" && award) return false;
+          if (rosterFilter === "opened" && !(award && award.award.opened)) return false;
+          if (rosterFilter === "awarded" && !award) return false;
+          if (!query) return true;
+          var numStr = String(teamNumber(team)).padStart(2, "0");
+          return team.name.toLocaleLowerCase().indexOf(query) !== -1 ||
+            numStr.indexOf(query) !== -1 ||
+            (team.code && team.code.toLocaleLowerCase().indexOf(query) !== -1);
+        });
+
+        if (!state.teams.length) {
           document.getElementById("team-roster").innerHTML =
             '<p class="empty-state">No teams added yet. Add a team to begin setting up player access.</p>';
+          return;
+        }
+        if (!visibleTeams.length) {
+          document.getElementById("team-roster").innerHTML =
+            '<p class="empty-state">No teams match the current filter.</p>';
           return;
         }
 
         document.getElementById("team-roster").innerHTML = visibleTeams.map(function (team) {
           var number = String(teamNumber(team)).padStart(2, "0");
           var award = api.findAwardForTeam(state, team.id);
-          var awardText = award
-            ? "Box " + String(award.id).padStart(2, "0") +
-              (award.award.opened ? " - opened" : " - unopened")
-            : "";
-          return '<div class="team-row">' +
+          var pillHtml = "";
+          if (award && award.award.opened) {
+            pillHtml = '<span class="status-pill opened"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Box ' + String(award.id).padStart(2, "0") + " · Opened</span>";
+          } else if (award) {
+            pillHtml = '<span class="status-pill awarded"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke="currentColor" stroke-width="2"/></svg>Box ' + String(award.id).padStart(2, "0") + " · Awarded</span>";
+          } else {
+            pillHtml = '<span class="status-pill unassigned">Not assigned</span>';
+          }
+          var tickHtml = savedTeamTicks[team.id] ? '<span class="save-tick">Saved ✓</span>' : "";
+          var errHtml = rosterErrors[team.id] ? '<p class="team-inline-error">' + escapeHtml(rosterErrors[team.id]) + "</p>" : "";
+
+          return '<div class="team-card">' +
+            '<div class="team-card-main">' +
+            '<span class="team-num">#' + number + "</span>" +
             '<form class="team-name-form" data-team-name-form="' + team.id + '">' +
-            '<div class="field"><label for="team-name-' + team.id + '">Team ' + number + " name</label>" +
-            '<input id="team-name-' + team.id + '" name="teamName" maxlength="80" value="' +
-            escapeHtml(team.name) + '" placeholder="Enter team name" required></div>' +
+            '<input id="team-name-' + team.id + '" name="teamName" maxlength="80" value="' + escapeHtml(team.name) + '" placeholder="Enter team name" aria-label="Team ' + number + ' name">' +
             '<button class="mini-button" type="submit">Save</button>' +
-            (team.id === addingTeamId ? '<button class="mini-button" type="button" data-cancel-team="' +
-              team.id + '">Cancel</button>' : "") + "</form>" +
-            '<div class="team-code-area">' +
+            (team.id === addingTeamId ? '<button class="mini-button" type="button" data-cancel-team="' + team.id + '">Cancel</button>' : "") +
+            tickHtml +
+            "</form>" +
+            '<div class="team-actions">' +
+            '<button class="mini-button" type="button" data-issue-code="' + team.id + '"' + (team.name.trim() ? "" : " disabled") + ">" + (team.code ? "Replace code" : "Issue code") + "</button>" +
+            '<button class="mini-button danger" type="button" data-delete-team="' + team.id + '"' + (award ? ' disabled title="Awarded teams cannot be deleted"' : "") + ' aria-label="Delete Team ' + number + '">' +
+            (award ? '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4" stroke="currentColor" stroke-width="2"/></svg>Awarded' : "Delete") +
+            "</button></div></div>" +
+            errHtml +
+            '<div class="team-card-meta"><div class="team-badges">' +
             (team.code
-              ? '<span class="team-code">' + escapeHtml(team.code) + "</span>"
+              ? '<span class="code-badge-wrap"><span class="team-code">' + escapeHtml(team.code) + '</span><button class="copy-code-btn" type="button" data-copy-code="' + escapeHtml(team.code) + '" aria-label="Copy code ' + escapeHtml(team.code) + '">Copy</button></span>'
               : '<span class="team-placeholder">No code issued</span>') +
-            (awardText ? '<span class="team-award">' + awardText + "</span>" : "") +
-            '<button class="mini-button" type="button" data-issue-code="' + team.id + '"' +
-            (team.name.trim() ? "" : " disabled") + ">" +
-            (team.code ? "Replace code" : "Issue code") + "</button>" +
-            '<button class="mini-button danger" type="button" data-delete-team="' + team.id + '"' +
-            (award ? ' disabled title="A team with an awarded box cannot be deleted."' : "") +
-            ' aria-label="Delete Team ' + number + '">' +
-            (award ? "Awarded" : "Delete team") + "</button></div></div>";
+            pillHtml +
+            "</div></div></div>";
         }).join("");
       }
 
-      function eligibleTeams() {
-        return state.teams.filter(function (team) {
-          return team.name.trim() && team.code && !api.findAwardForTeam(state, team.id);
-        });
+      function teamEligibility(team) {
+        var award = api.findAwardForTeam(state, team.id);
+        if (award) return { eligible: false, reason: "already awarded Box " + String(award.id).padStart(2, "0") };
+        if (!team.name.trim()) return { eligible: false, reason: "no team name" };
+        if (!team.code) return { eligible: false, reason: "no code issued" };
+        return { eligible: true, reason: "" };
+      }
+
+      function setSaleDropdownOpen(open) {
+        saleDropdownOpen = !!open;
+        saleDropdown.hidden = !saleDropdownOpen;
+        saleSearch.setAttribute("aria-expanded", saleDropdownOpen ? "true" : "false");
+        if (!saleDropdownOpen) saleActiveIdx = -1;
+      }
+
+      function updateRecordSaleButtonState() {
+        var active = state.currentBoxId !== null && getBoxState(state.currentBoxId).status === "shown";
+        var selectedId = saleTeam.value;
+        var selectedTeamObj = selectedId ? getTeam(selectedId) : null;
+        var validWinner = !!(selectedTeamObj && teamEligibility(selectedTeamObj).eligible);
+        var rawAmt = saleAmount.value.trim();
+        var validAmt = /^\d+$/.test(rawAmt) && Number.isSafeInteger(Number(rawAmt));
+        saleButton.disabled = !(active && validWinner && validAmt);
       }
 
       function renderSaleForm() {
-        var eligible = eligibleTeams();
-        var query = saleSearch.value.trim().toLocaleLowerCase();
-        var matches = eligible.filter(function (team) {
-          return !query || team.name.toLocaleLowerCase().indexOf(query) !== -1;
-        });
-        var selectedBeforeRender = saleTeam.value;
-        saleTeam.innerHTML = matches.length
-          ? matches.map(function (team, index) {
-            return '<option value="' + team.id + '">' + escapeHtml(team.name) +
-              " - Team " + String(teamNumber(team)).padStart(2, "0") + "</option>";
-          }).join("")
-          : '<option value="">' + (eligible.length ? "No matching team" : "No eligible team is ready") + "</option>";
-        if (matches.some(function (team) { return team.id === selectedBeforeRender; })) {
-          saleTeam.value = selectedBeforeRender;
-        }
         var active = state.currentBoxId !== null && getBoxState(state.currentBoxId).status === "shown";
-        saleTeam.disabled = !active || matches.length === 0;
-        saleAmount.disabled = !active || matches.length === 0;
-        saleButton.disabled = !active || matches.length === 0;
+        var namedTeams = state.teams.filter(function (t) { return t.name.trim(); });
+        var withElig = namedTeams.map(function (t) {
+          return { team: t, elig: teamEligibility(t), num: String(teamNumber(t)).padStart(2, "0") };
+        });
+        var eligibleCount = withElig.filter(function (x) { return x.elig.eligible; }).length;
+        var awardedCount = withElig.filter(function (x) { return x.elig.reason.indexOf("already awarded") === 0; }).length;
+
+        var selectedId = saleTeam.value;
+        var selectedEntry = withElig.filter(function (x) { return x.team.id === selectedId && x.elig.eligible; })[0] || null;
+        if (!selectedEntry && selectedId) {
+          saleTeam.value = "";
+        }
+
+        saleSearch.disabled = !active;
+        saleAmount.disabled = !active;
         unsoldButton.disabled = !active;
-        saleTeamResults.textContent = query
-          ? matches.length + " eligible team" + (matches.length === 1 ? "" : "s") + " match this search."
-          : eligible.length + " eligible team" + (eligible.length === 1 ? "" : "s") + " available. Choose from the dropdown.";
+
+        if (selectedEntry) {
+          saleSearchWrap.hidden = true;
+          setSaleDropdownOpen(false);
+          saleSelectedChip.hidden = false;
+          saleSelectedChip.innerHTML =
+            '<span class="sale-chip"><span>' + escapeHtml(selectedEntry.team.name) + " · #" + selectedEntry.num +
+            '</span><button class="sale-chip-clear" type="button" id="clear-sale-selected" aria-label="Clear winning team">✕</button></span>';
+        } else {
+          saleSearchWrap.hidden = false;
+          saleSelectedChip.hidden = true;
+          saleSelectedChip.innerHTML = "";
+        }
+
+        var query = saleSearch.value.trim().toLocaleLowerCase();
+        clearSaleSearchButton.hidden = !saleSearch.value;
+        var matches = withElig.filter(function (x) {
+          if (!query) return true;
+          return x.team.name.toLocaleLowerCase().indexOf(query) !== -1 ||
+            x.num.indexOf(query) !== -1 ||
+            (x.team.code && x.team.code.toLocaleLowerCase().indexOf(query) !== -1);
+        }).sort(function (a, b) {
+          if (a.elig.eligible !== b.elig.eligible) return a.elig.eligible ? -1 : 1;
+          return Number(a.num) - Number(b.num);
+        });
+
+        if (!withElig.length) {
+          saleDropdown.innerHTML = '<p class="team-empty">No teams added yet.</p>';
+        } else if (!matches.length) {
+          saleDropdown.innerHTML = '<p class="team-empty">No teams found</p>';
+        } else {
+          var firstEligIdx = -1;
+          for (var i = 0; i < matches.length; i += 1) {
+            if (matches[i].elig.eligible) { firstEligIdx = i; break; }
+          }
+          if (saleActiveIdx >= matches.length || (saleActiveIdx >= 0 && matches[saleActiveIdx] && !matches[saleActiveIdx].elig.eligible)) {
+            saleActiveIdx = firstEligIdx;
+          }
+          saleDropdown.innerHTML = matches.map(function (x, idx) {
+            var labelHtml = highlightMatch(x.team.name, query) + " <small style='color:var(--muted)'>#" + highlightMatch(x.num, query) +
+              (x.team.code ? " · " + highlightMatch(x.team.code, query) : "") + "</small>";
+            var reasonHtml = x.elig.eligible ? "" : '<span class="sale-option-reason">— ' + escapeHtml(x.elig.reason) + "</span>";
+            return '<button class="sale-option' + (idx === saleActiveIdx ? " is-active" : "") + '" type="button" role="option" data-sale-team-id="' +
+              escapeHtml(x.team.id) + '"' + (x.elig.eligible ? "" : " disabled") + ">" +
+              "<span>" + labelHtml + "</span>" + reasonHtml + "</button>";
+          }).join("");
+        }
+
+        saleTeamResults.textContent = eligibleCount + " eligible · " + awardedCount + " already awarded";
+        updateRecordSaleButtonState();
       }
 
       function eventDescription(event) {
@@ -633,15 +1001,21 @@
         renderHistory();
       }
 
-      function run(action, successMessage) {
+      function run(action, successMessage, onDone) {
         try {
-          state = action();
-          render();
-          if (successMessage) announce(successMessage, "success");
-          return true;
+          return Promise.resolve(action()).then(function (nextState) {
+            state = nextState;
+            render();
+            if (successMessage) announce(successMessage, "success");
+            if (onDone) onDone(nextState);
+            return true;
+          }, function (error) {
+            showError(error);
+            return false;
+          });
         } catch (error) {
           showError(error);
-          return false;
+          return Promise.resolve(false);
         }
       }
 
@@ -675,13 +1049,98 @@
         selectedBoxId = currentSelection();
         renderDocket();
       });
-      saleSearch.addEventListener("input", renderSaleForm);
+      function pickSaleTeam(id) {
+        saleTeam.value = id;
+        setSaleDropdownOpen(false);
+        renderSaleForm();
+        saleAmount.focus();
+      }
+
+      saleSearch.addEventListener("focus", function () {
+        setSaleDropdownOpen(true);
+        renderSaleForm();
+      });
+      saleSearch.addEventListener("input", function () {
+        saleActiveIdx = 0;
+        setSaleDropdownOpen(true);
+        renderSaleForm();
+      });
+      saleSearch.addEventListener("keydown", function (event) {
+        var opts = Array.prototype.slice.call(saleDropdown.querySelectorAll("[data-sale-team-id]:not(:disabled)"));
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          if (!saleDropdownOpen) setSaleDropdownOpen(true);
+          if (opts.length) {
+            var curIdx = opts.findIndex(function (el) { return el.classList.contains("is-active"); });
+            var next = opts[(curIdx + 1) % opts.length];
+            saleDropdown.querySelectorAll(".is-active").forEach(function (el) { el.classList.remove("is-active"); });
+            next.classList.add("is-active");
+            next.scrollIntoView({ block: "nearest" });
+          }
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          if (!saleDropdownOpen) setSaleDropdownOpen(true);
+          if (opts.length) {
+            var curIdx2 = opts.findIndex(function (el) { return el.classList.contains("is-active"); });
+            var prev = opts[curIdx2 <= 0 ? opts.length - 1 : curIdx2 - 1];
+            saleDropdown.querySelectorAll(".is-active").forEach(function (el) { el.classList.remove("is-active"); });
+            prev.classList.add("is-active");
+            prev.scrollIntoView({ block: "nearest" });
+          }
+        } else if (event.key === "Enter" && saleDropdownOpen) {
+          if (opts.length) {
+            event.preventDefault();
+            var activeOpt = opts.filter(function (el) { return el.classList.contains("is-active"); })[0] || opts[0];
+            if (activeOpt) pickSaleTeam(activeOpt.getAttribute("data-sale-team-id"));
+          }
+        } else if (event.key === "Escape") {
+          setSaleDropdownOpen(false);
+        }
+      });
+      saleDropdown.addEventListener("click", function (event) {
+        var opt = event.target.closest("[data-sale-team-id]");
+        if (!opt || opt.disabled) return;
+        pickSaleTeam(opt.getAttribute("data-sale-team-id"));
+      });
+      saleSelectedChip.addEventListener("click", function (event) {
+        if (!event.target.closest("#clear-sale-selected")) return;
+        saleTeam.value = "";
+        saleSearch.value = "";
+        renderSaleForm();
+        setSaleDropdownOpen(true);
+        saleSearch.focus();
+      });
+      clearSaleSearchButton.addEventListener("click", function () {
+        saleSearch.value = "";
+        renderSaleForm();
+        setSaleDropdownOpen(true);
+        saleSearch.focus();
+      });
+      document.addEventListener("click", function (event) {
+        if (saleCombobox && !saleCombobox.contains(event.target)) {
+          setSaleDropdownOpen(false);
+        }
+      });
+      saleAmount.addEventListener("input", updateRecordSaleButtonState);
+
+      if (rosterFilterSearch) {
+        rosterFilterSearch.addEventListener("input", renderRoster);
+      }
+      document.querySelectorAll("[data-roster-filter]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          rosterFilter = chip.getAttribute("data-roster-filter") || "all";
+          document.querySelectorAll("[data-roster-filter]").forEach(function (c) {
+            c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+          });
+          renderRoster();
+        });
+      });
 
       document.getElementById("save-price").addEventListener("click", function () {
         try {
           var amount = parseAmount(basePrice, "Base price");
           run(function () {
-            return api.setBasePrice(selectedBoxId, amount);
+            return store.setBasePrice(selectedBoxId, amount);
           }, "Base price saved for Box " + String(selectedBoxId).padStart(2, "0") + ".");
         } catch (error) {
           showError(error);
@@ -690,7 +1149,7 @@
 
       document.getElementById("show-package").addEventListener("click", function () {
         run(function () {
-          return api.showPackage(selectedBoxId);
+          return store.showPackage(selectedBoxId);
         }, "Box " + String(selectedBoxId).padStart(2, "0") + " is now shown to players.");
       });
 
@@ -698,8 +1157,34 @@
         if (state.currentBoxId === null) return;
         var boxNumber = state.currentBoxId;
         run(function () {
-          return api.markUnsold(boxNumber);
+          return store.markUnsold(boxNumber);
         }, "Box " + String(boxNumber).padStart(2, "0") + " marked unsold.");
+      });
+
+      function closeSaleModal() {
+        pendingSale = null;
+        saleConfirmModal.hidden = true;
+      }
+
+      saleConfirmCancel.addEventListener("click", closeSaleModal);
+      saleConfirmModal.addEventListener("click", function (event) {
+        if (event.target === saleConfirmModal) closeSaleModal();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !saleConfirmModal.hidden) closeSaleModal();
+      });
+      saleConfirmOk.addEventListener("click", function () {
+        if (!pendingSale) return;
+        var sale = pendingSale;
+        closeSaleModal();
+        run(function () {
+          return store.recordSale(sale.boxId, sale.winnerId, sale.amount);
+        }, "Sale recorded: Box " + String(sale.boxId).padStart(2, "0") + " awarded to " + sale.winnerName + ".", function () {
+          saleAmount.value = "";
+          saleTeam.value = "";
+          saleSearch.value = "";
+          renderSaleForm();
+        });
       });
 
       document.getElementById("sale-form").addEventListener("submit", function (event) {
@@ -711,16 +1196,12 @@
           var winner = getTeam(winnerId);
           var amount = parseAmount(saleAmount, "Final sale amount");
           if (!winner) throw new Error("Select an eligible team.");
-          var confirmed = window.confirm(
-            "Record the physical sale of Box " + String(boxId).padStart(2, "0") +
-            " to " + winner.name + " for " + amountText(amount) +
-            " GC? This assigns the box to that team."
-          );
-          if (!confirmed) return;
-          var recorded = run(function () {
-            return api.recordSale(boxId, winnerId, amount);
-          }, "Sale recorded: Box " + String(boxId).padStart(2, "0") + " awarded to " + winner.name + ".");
-          if (recorded) saleAmount.value = "";
+          pendingSale = { boxId: boxId, winnerId: winnerId, winnerName: winner.name, amount: amount };
+          saleConfirmMessage.textContent =
+            "Award Box " + String(boxId).padStart(2, "0") + " to " + winner.name +
+            " for " + amountText(amount) + " GC?";
+          saleConfirmModal.hidden = false;
+          saleConfirmOk.focus();
         } catch (error) {
           showError(error);
         }
@@ -732,27 +1213,53 @@
         event.preventDefault();
         var id = form.getAttribute("data-team-name-form");
         var input = form.elements.teamName;
-        if (!input.value.trim()) {
-          showError(new Error("Enter a team name before saving."));
+        var cleanName = input.value.trim();
+        if (!cleanName) {
+          rosterErrors[id] = "Team name cannot be empty.";
+          renderRoster();
           return;
         }
-        var saved = run(function () {
-          var nextState = api.saveTeamName(id, input.value);
-          if (addingTeamId === id) addingTeamId = null;
-          return nextState;
-        }, "Team name saved.");
-        if (saved && document.getElementById("team-name-" + id)) {
-          document.getElementById("team-name-" + id).blur();
+        var duplicate = state.teams.some(function (t) {
+          return t.id !== id && t.name.trim().toLocaleLowerCase() === cleanName.toLocaleLowerCase();
+        });
+        if (duplicate) {
+          rosterErrors[id] = "Team names must be unique.";
+          renderRoster();
+          return;
         }
+        delete rosterErrors[id];
+        run(function () {
+          return store.saveTeamName(id, cleanName);
+        }, "Team name saved.", function () {
+          if (addingTeamId === id) addingTeamId = null;
+          savedTeamTicks[id] = true;
+          renderRoster();
+          setTimeout(function () {
+            delete savedTeamTicks[id];
+            if (document.getElementById("team-roster")) renderRoster();
+          }, 2200);
+        });
       });
 
       document.getElementById("team-roster").addEventListener("click", function (event) {
+        var copyBtn = event.target.closest("[data-copy-code]");
+        if (copyBtn) {
+          var codeText = copyBtn.getAttribute("data-copy-code");
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codeText).catch(function () {});
+          }
+          copyToast.hidden = false;
+          clearTimeout(copyToast._t);
+          copyToast._t = setTimeout(function () { copyToast.hidden = true; }, 1800);
+          return;
+        }
         var cancelButton = event.target.closest("[data-cancel-team]");
         if (cancelButton) {
           var cancelledId = cancelButton.getAttribute("data-cancel-team");
           addingTeamId = null;
+          delete rosterErrors[cancelledId];
           run(function () {
-            return api.cancelNewTeam(cancelledId);
+            return store.cancelNewTeam(cancelledId);
           }, "New team entry cancelled.");
           return;
         }
@@ -771,14 +1278,19 @@
           var deletedName = deleteTarget.name.trim() || "Team " + String(teamNumber(deleteTarget)).padStart(2, "0");
           if (!window.confirm("Delete " + deletedName + " from the team roster? Its code will stop working.")) return;
           if (addingTeamId === deleteId) addingTeamId = null;
+          delete rosterErrors[deleteId];
           run(function () {
-            return api.deleteTeam(deleteId);
+            return store.deleteTeam(deleteId);
           }, deletedName + " deleted from the roster.");
           return;
         }
         var button = event.target.closest("[data-issue-code]");
         if (!button) return;
         var id = button.getAttribute("data-issue-code");
+        var existingTeam = getTeam(id);
+        if (existingTeam && existingTeam.code) {
+          if (!window.confirm("Regenerate code for " + existingTeam.name + "? Their previous code will stop working.")) return;
+        }
         try {
           var code = "";
           var attempts;
@@ -794,21 +1306,52 @@
           }
           if (!code) throw new Error("Could not generate an unused team code. Try again.");
           run(function () {
-            return api.saveTeamCode(id, code);
-          }, "A unique demo code was issued.");
+            return store.saveTeamCode(id, code);
+          }, existingTeam && existingTeam.code ? "Team code regenerated." : "A unique demo code was issued.");
         } catch (error) {
           showError(error);
         }
       });
 
+      if (bulkAddBtn) {
+        bulkAddBtn.addEventListener("click", function () {
+          var count = Number(bulkAddCount.value);
+          if (!Number.isSafeInteger(count) || count < 1 || count > 50) {
+            showError(new Error("Enter a number of teams between 1 and 50."));
+            return;
+          }
+          bulkAddBtn.disabled = true;
+          var chain = Promise.resolve();
+          for (var step = 0; step < count; step += 1) {
+            chain = chain.then(function () {
+              return Promise.resolve(store.addTeam()).then(function (nextState) {
+                var added = nextState.teams[nextState.teams.length - 1];
+                var num = String(teamNumber(added)).padStart(2, "0");
+                return Promise.resolve(store.saveTeamName(added.id, "Team " + num));
+              });
+            });
+          }
+          chain.then(function (finalState) {
+            state = finalState;
+            render();
+            announce("Added " + count + " teams.", "success");
+          }, showError).finally(function () {
+            bulkAddBtn.disabled = false;
+          });
+        });
+      }
+
       addTeamButton.addEventListener("click", function () {
-        var added = run(function () {
-          return api.addTeam();
-        }, "New team row added. Enter and save its name.");
-        if (!added) return;
-        addingTeamId = state.teams[state.teams.length - 1].id;
-        renderRoster();
-        document.getElementById("team-name-" + addingTeamId).focus();
+        run(function () {
+          return store.addTeam();
+        }, "New team row added. Enter and save its name.", function (nextState) {
+          if (nextState && nextState.teams && nextState.teams.length) {
+            addingTeamId = nextState.teams[nextState.teams.length - 1].id;
+            renderRoster();
+            var inp = document.getElementById("team-name-" + addingTeamId);
+            if (inp) inp.focus();
+          }
+        });
       });
 
       saveTeamTargetButton.addEventListener("click", function () {
@@ -823,27 +1366,97 @@
           return;
         }
         run(function () {
-          return api.setTeamTargetCount(target);
+          return store.setTeamTargetCount(target);
         }, "Planning target set to " + target + ". It does not limit the roster.");
       });
 
-      try {
-        state = api.read();
-        render();
-        announce("Round 1 local bridge ready. Both pages must use this browser profile and origin.", "");
-        api.subscribe(function (nextState, error) {
-          if (error) {
-            showError(error);
-            return;
-          }
-          state = nextState;
+      function startHostBackendSession() {
+        setHostAuthState(true);
+        backend.fetchRound1State().then(function (initialState) {
+          state = initialState;
           render();
+          syncAvailabilityUI();
+          announce("Connected to persistent SQLite backend as Host. Changes sync in real time across devices.", "success");
+          if (eventsUnsub) eventsUnsub();
+          eventsUnsub = backend.subscribeEvents(function () {
+            backend.fetchRound1State().then(function (nextState) {
+              state = nextState;
+              render();
+              syncAvailabilityUI();
+            }).catch(showError);
+          }, function (status) {
+            if (status === "reconnecting") {
+              announce("Connection interrupted — reconnecting to server...", "error");
+            }
+          });
+        }).catch(showError);
+      }
+
+      if (toggleRound1Btn) {
+        toggleRound1Btn.addEventListener("click", function () {
+          if (!useBackend || !hostAuthenticated || !state) return;
+          var nextOpen = !state.round1Open;
+          backend.setRound1Availability(nextOpen).then(function (nextState) {
+            state = nextState;
+            render();
+            syncAvailabilityUI();
+            announce(nextOpen ? "Round 1 opened for player sign-in." : "Round 1 closed for player sign-in.", "success");
+          }).catch(showError);
         });
-      } catch (error) {
-        showError(error);
-        document.querySelectorAll("button, input, select").forEach(function (control) {
-          control.disabled = true;
+      }
+
+      if (hostSignOutBtn) {
+        hostSignOutBtn.addEventListener("click", function () {
+          if (!useBackend) return;
+          backend.hostSignOut().then(function () {
+            if (eventsUnsub) { eventsUnsub(); eventsUnsub = null; }
+            setHostAuthState(false);
+            syncAvailabilityUI();
+            announce("Host signed out.", "");
+          }).catch(showError);
         });
+      }
+
+      if (hostAuthForm) {
+        hostAuthForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var code = hostPasscodeInput ? hostPasscodeInput.value : "";
+          backend.hostSignIn(code).then(function () {
+            if (hostPasscodeInput) hostPasscodeInput.value = "";
+            startHostBackendSession();
+          }).catch(showError);
+        });
+      }
+
+      if (useBackend) {
+        setHostAuthState(false);
+        syncAvailabilityUI();
+        backend.fetchAuthSession().then(function (sess) {
+          if (sess && sess.authenticated && sess.role === "host") {
+            startHostBackendSession();
+          } else {
+            announce("Sign in with the host passcode to open Round 1.", "");
+          }
+        }).catch(showError);
+      } else {
+        try {
+          state = api.read();
+          render();
+          announce("Round 1 local bridge ready. Both pages must use this browser profile and origin.", "");
+          api.subscribe(function (nextState, error) {
+            if (error) {
+              showError(error);
+              return;
+            }
+            state = nextState;
+            render();
+          });
+        } catch (error) {
+          showError(error);
+          document.querySelectorAll("button, input, select").forEach(function (control) {
+            control.disabled = true;
+          });
+        }
       }
     })();
   </script>

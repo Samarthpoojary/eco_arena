@@ -5,10 +5,9 @@
  * which mystery box did it win, and has it been unlocked?" without knowing where the
  * answer comes from.
  *
- * Today the answer comes from a PROTOTYPE FALLBACK: the same-browser Round 1 adapter
- * (eco_arena_round1.js, localStorage key ecoArena.round1.auction.state.v2) plus a
- * sessionStorage team id. That is NOT secure and NOT synced across devices.
- * The backend developer replaces it by calling ECOArenaRound2Handoff.setProvider(...).
+ * The served map registers the authenticated backend provider from eco_arena_backend.js
+ * before requesting a session. The same-browser localStorage/sessionStorage fallback
+ * remains for isolated prototype tests only; it is not an authenticated player session.
  *
  * This file does not change auction mechanics, does not run production or market rules,
  * and does not add crisis logic.
@@ -31,6 +30,13 @@
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function resolved(v) { return Promise.resolve(v); }
 
+  function getRecipeForFactory(factory) {
+    if (provider && typeof provider.getRecipe === "function") {
+      return provider.getRecipe(factory) || null;
+    }
+    return RECIPES[factory] || null;
+  }
+
   /* Turn a Round 1 award (or backend award) into the Round 2 view of a box. */
   function buildBox(award) {
     if (!award) return null;
@@ -40,7 +46,7 @@
       items.push({ kind: "house", tier: t, label: "House Tier " + t, populationRange: HOUSE_RANGES[t] || null, rangeIsDisplayOnly: true });
     });
     items.push({ kind: "land", label: award.land || "Land 1" });
-    items.push({ kind: "factory", label: award.factory, recipe: RECIPES[award.factory] || null });
+    items.push({ kind: "factory", label: award.factory, recipe: getRecipeForFactory(award.factory) });
     // Whether a resource label is an input item, a source building, or both is NOT confirmed.
     items.push({ kind: "resource", label: award.resource, classification: "unconfirmed" });
     return {
@@ -116,9 +122,9 @@
     }).then(null, function (err) { return done("error", (err && err.message) || "The handoff provider failed."); });
   }
 
-  function subscribe(fn) {
+  function subscribe(fn, onStatus) {
     var off = null, r1 = root.ECOArenaRound1;
-    if (typeof provider.subscribe === "function") return provider.subscribe(fn);
+    if (typeof provider.subscribe === "function") return provider.subscribe(fn, onStatus);
     if (r1 && typeof r1.subscribe === "function") off = r1.subscribe(fn);
     return typeof off === "function" ? off : function () {};
   }
@@ -153,30 +159,9 @@
     /* Prototype fallback only. Stage 2 calls this from the Round 1 player page after sign-in. */
     setLocalTeam: function (teamId) { try { root.sessionStorage.setItem(SESSION_KEY, JSON.stringify({ teamId: teamId })); } catch (e) {} },
     clearLocalTeam: function () { try { root.sessionStorage.removeItem(SESSION_KEY); } catch (e) {} },
-    getRecipe: function (factory) { return RECIPES[factory] || null; },
+    getRecipe: getRecipeForFactory,
     compareWithGuide: compareWithGuide,
     houseRanges: function () { return clone(HOUSE_RANGES); },
-    /* Stage 3: check if a factory's required resource input is missing from the box */
-    needsInput: function (factory) {
-      if (!factory || !RECIPES[factory]) {
-        // Draft mapping: known factory → expected resource input (unconfirmed)
-        var factoryToResource = {
-          "Dairy": "Cow farm",
-          "Bakery": "Poultry",
-          "Feed mill": "Sheep farm",
-          "Sugar factory": "Wheat",
-          "Furniture": "Sugarcane",
-          "Water purification": "Wood",
-          "Textile": "Bamboo",
-          "Paper": "Fruits",
-          "Jam and juice": "Sunflower",
-          "Oil": "Tablet",
-          "Hospital": null
-        };
-        var expected = factoryToResource[factory];
-        return expected ? " needs " + expected : null;
-      }
-      return null; // confirmed recipe means no missing input
-    }
+    needsInput: function () { return null; }
   };
 })(window);

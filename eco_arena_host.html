@@ -131,28 +131,47 @@
       <section class="hero" aria-labelledby="pageTitle">
         <div class="hero-copy">
           <h1 id="pageTitle">Track every township.</h1>
-          <p>See the map game’s live team data and use its existing reset action. Factory/source pairings and starting values are provisional; auction, challenge, round, and scoring controls are not part of this game.</p>
+          <p id="heroDesc">Live SQLite-backed Round 2 host console: monitor all teams, population scores, shared marketplace listings, and trigger or resolve crises in real time.</p>
         </div>
-        <div class="field-count" aria-label="20 teams in this prototype">
-          <strong>20</strong><span>teams in this prototype</span>
+        <div class="field-count" aria-label="Active teams">
+          <strong id="activeTeamCount">0</strong><span>active Round 2 teams</span>
         </div>
       </section>
 
-      <p class="notice"><strong>Prototype note:</strong> box pairings and starting values are provisional. All 20 teams are simulated in one map-game tab. The bridge works only in the same browser profile and origin; it is temporary, is not a backend, and does not sync separate devices.</p>
+      <p class="notice" id="backendNotice"><strong>Backend connected:</strong> all teams, inventory, marketplace trades, crises, and scores persist in SQLite and sync across devices in real time.</p>
 
-      <section class="stage-layout" aria-label="Current map game controls">
+      <section id="hostAuthPanel" class="stage-panel" aria-labelledby="hostAuthTitle" hidden style="margin-bottom:16px">
+        <h2 id="hostAuthTitle" style="margin:0 0 6px">Host sign-in required</h2>
+        <p style="margin:0 0 10px;color:var(--muted)">Enter the host passcode to view team townships, trigger crises, or reset Round 2 state.</p>
+        <form id="hostAuthForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="hostPasscode" type="password" autocomplete="current-password" placeholder="Enter host passcode" required style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text);min-width:220px">
+          <button class="btn" type="submit">Sign in as Host</button>
+        </form>
+        <p class="feedback" id="hostAuthFeedback" role="status" aria-live="polite" style="margin-top:8px"></p>
+      </section>
+
+      <section class="stage-layout" id="hostStageLayout" aria-label="Current map game controls">
         <div class="stage-panel">
           <p class="section-label">Current game</p>
           <div class="phase-line">
-            <h2 id="phase">Waiting for the map game</h2>
+            <h2 id="phase">Connecting to backend…</h2>
           </div>
-          <p class="stage-detail" id="stageDetail">Open eco_arena.html from the same origin. The map game's state remains in that player tab.</p>
+          <p class="stage-detail" id="stageDetail">Loading Round 2 overview and shared market state.</p>
+          <div id="marketSummary" style="margin-top:12px;font-size:.82rem;color:var(--muted)"></div>
         </div>
         <aside class="control-panel" aria-labelledby="controlsTitle">
-          <h2 id="controlsTitle">Map game action</h2>
-          <p id="controlHint">Only the map game's existing reset action is available here.</p>
-          <div class="actions">
-            <button class="btn danger" id="resetGame" data-command="reset-game" disabled>Reset map game</button>
+          <h2 id="controlsTitle">Host actions</h2>
+          <p id="controlHint">Trigger a crisis event or reset Round 2 townships.</p>
+          <div class="actions" style="flex-direction:column;align-items:stretch;gap:8px">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="crisisSelect" style="flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"></select>
+              <select id="crisisTarget" style="flex:1;min-width:120px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"><option value="all">All active teams</option></select>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" id="triggerCrisisBtn" type="button" disabled>Trigger crisis</button>
+              <button class="btn danger" id="resetGame" data-command="reset-game" disabled>Reset all townships</button>
+              <button class="btn ghost" id="hostSignOutBtn" type="button" hidden>Sign out</button>
+            </div>
           </div>
           <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
         </aside>
@@ -160,22 +179,25 @@
 
       <section class="roster" aria-labelledby="rosterTitle">
         <div class="roster-head">
-          <h2 id="rosterTitle">Team roster</h2>
+          <h2 id="rosterTitle">Team roster &amp; leaderboard</h2>
           <p id="rosterSummary">Waiting for current map-game data.</p>
         </div>
         <div class="table-wrap">
           <table>
-            <caption>Current team data from eco_arena.html; box pairings and starting values are provisional</caption>
+            <caption>Live Round 2 team state persisted in SQLite</caption>
             <thead>
-              <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Box draft</th><th scope="col">GC</th><th scope="col">Inventory</th><th scope="col">Buildings</th></tr>
+              <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Box</th><th scope="col">GC</th><th scope="col">Pop / Score</th><th scope="col">Inventory &amp; Crises</th><th scope="col">Buildings</th></tr>
             </thead>
-            <tbody id="teamRows"><tr><td colspan="6">No live map-game state yet.</td></tr></tbody>
+            <tbody id="teamRows"><tr><td colspan="7">No live map-game state yet.</td></tr></tbody>
           </table>
         </div>
-        <p class="footnote">Team inventory and buildings reflect this prototype’s current in-memory values; no readiness, event phase, or points are inferred. See <a href="PROGRESS.md">project notes</a>.</p>
+        <p class="footnote">All actions are validated and persisted server-side. See <a href="PROGRESS.md">project notes</a>.</p>
       </section>
     </main>
   </div>
+
+  <script src="eco_arena_engine.js"></script>
+  <script src="eco_arena_backend.js"></script>
 
   <script>
     (function () {
@@ -343,6 +365,179 @@
           'Open eco_arena.html from this browser and the same origin. The player tab holds the game state.',
           'Waiting for current map-game data.');
       }
+      if (window.ECOArenaBackend && window.ECOArenaBackend.isAvailable()) {
+        var backend = window.ECOArenaBackend;
+        var currentOverview = null;
+
+        function renderBackendOverview(ov) {
+          currentOverview = ov;
+          var teams = ov.teams || [];
+          $('activeTeamCount').textContent = String(teams.length);
+          showConnection('live',
+            teams.length ? (teams.length + ' active Round 2 team' + (teams.length === 1 ? '' : 's')) : 'Waiting for Round 2 teams',
+            'Shared market listings: ' + (ov.market ? ov.market.length : 0) + ' open · Last sync: ' + new Date(ov.updatedAt).toLocaleTimeString(),
+            teams.length ? ('Sorted by team order · Top score: ' + (ov.leaderboard && ov.leaderboard[0] ? ov.leaderboard[0].name + ' (' + ov.leaderboard[0].score + ' pts)' : '—')) : 'Teams appear here as soon as they open their box in Round 1.'
+          );
+
+          var mktEl = $('marketSummary');
+          if (mktEl) {
+            mktEl.innerHTML = ov.market && ov.market.length
+              ? '<strong>Open market:</strong> ' + ov.market.map(function (l) {
+                  return esc(l.sellerName) + ': ' + l.qty + ' ' + esc(l.item) + ' @ ' + l.price + ' GC';
+                }).join(' · ')
+              : '<strong>Open market:</strong> No active listings.';
+          }
+
+          var crisisSel = $('crisisSelect');
+          if (crisisSel && !crisisSel.options.length && ov.crisisCatalog) {
+            crisisSel.innerHTML = ov.crisisCatalog.map(function (c) {
+              return '<option value="' + esc(c.id) + '">' + esc(c.title) + ' (-' + c.scorePenalty + ' pts)</option>';
+            }).join('');
+          }
+          var targetSel = $('crisisTarget');
+          if (targetSel) {
+            var prevVal = targetSel.value || 'all';
+            targetSel.innerHTML = '<option value="all">All active teams</option>' + teams.map(function (t) {
+              return '<option value="' + esc(t.teamId) + '">' + esc(t.name) + '</option>';
+            }).join('');
+            targetSel.value = prevVal;
+          }
+
+          $('triggerCrisisBtn').disabled = teams.length === 0;
+          $('resetGame').disabled = teams.length === 0;
+
+          if (!teams.length) {
+            $('teamRows').innerHTML = '<tr><td colspan="7">No teams have entered Round 2 yet. Award and open a box in Round 1 first.</td></tr>';
+            return;
+          }
+
+          $('teamRows').innerHTML = teams.map(function (t, idx) {
+            var invItems = Object.keys(t.inventory || {}).filter(function (k) { return t.inventory[k] > 0; });
+            var invHtml = invItems.length
+              ? '<ul class="team-list">' + invItems.map(function (k) { return '<li>' + esc(k) + ': ' + number(t.inventory[k]) + '</li>'; }).join('') + '</ul>'
+              : '<span style="color:var(--muted)">Empty</span>';
+            var crisisHtml = (t.activeCrises && t.activeCrises.length)
+              ? '<div style="margin-top:6px;color:var(--coral);font-size:.76rem">⚠ ' + t.activeCrises.map(function (c) { return esc(c.title); }).join(', ') + '</div>'
+              : '';
+            var bEntries = Object.keys(t.buildings || {});
+            var bHtml = bEntries.length
+              ? '<ul class="team-list">' + bEntries.map(function (plot) { return '<li>' + esc(t.buildings[plot]) + ' @ ' + esc(plot) + '</li>'; }).join('') + '</ul>'
+              : '<span style="color:var(--muted)">None</span>';
+            var sc = t.scoring || { currentPopulation: 0, score: 0 };
+            return '<tr>' +
+              '<td class="number">' + (idx + 1) + '</td>' +
+              '<td class="team-name">' + esc(t.name) + '<span class="team-kind">' + esc(t.teamId) + '</span></td>' +
+              '<td>Box ' + String(t.box.boxId).padStart(2, '0') + '<span class="team-kind">' + esc(t.box.factory || 'None') + ' · ' + esc(t.box.resource || 'None') + '</span></td>' +
+              '<td class="coin">' + number(t.gc) + ' GC</td>' +
+              '<td class="coin">' + number(sc.currentPopulation) + ' pop<span class="team-kind">' + number(sc.score) + ' pts</span></td>' +
+              '<td>' + invHtml + crisisHtml + '</td>' +
+              '<td>' + bHtml + '</td>' +
+              '</tr>';
+          }).join('');
+        }
+
+        var hostAuthPanel = $('hostAuthPanel');
+        var hostAuthForm = $('hostAuthForm');
+        var hostPasscode = $('hostPasscode');
+        var hostAuthFeedback = $('hostAuthFeedback');
+        var hostStageLayout = $('hostStageLayout');
+        var hostSignOutBtn = $('hostSignOutBtn');
+        var eventsUnsub = null;
+
+        function setHostAuthed(authed) {
+          if (hostAuthPanel) hostAuthPanel.hidden = authed;
+          if (hostStageLayout) hostStageLayout.hidden = !authed;
+          if (hostSignOutBtn) hostSignOutBtn.hidden = !authed;
+        }
+
+        function refreshHost() {
+          return backend.fetchHostOverview().then(renderBackendOverview).catch(function (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+              setHostAuthed(false);
+              showConnection('disconnected', 'Host sign-in required', err.message || 'Sign in as host.', 'Host authentication required.');
+              return;
+            }
+            showConnection('disconnected', 'Backend unreachable', err.message || 'Check server status.', 'Could not load overview.');
+          });
+        }
+
+        function startHostConsole() {
+          setHostAuthed(true);
+          refreshHost();
+          if (eventsUnsub) eventsUnsub();
+          eventsUnsub = backend.subscribeEvents(refreshHost, function (st) {
+            if (st === 'reconnecting') {
+              showConnection('disconnected', 'Reconnecting…', 'Live event stream interrupted; retrying.', 'Reconnecting…');
+            }
+          });
+        }
+
+        if (hostAuthForm) {
+          hostAuthForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (hostAuthFeedback) hostAuthFeedback.textContent = '';
+            backend.hostSignIn(hostPasscode ? hostPasscode.value : '').then(function () {
+              if (hostPasscode) hostPasscode.value = '';
+              startHostConsole();
+            }).catch(function (err) {
+              if (hostAuthFeedback) hostAuthFeedback.textContent = (err && err.message) || 'Host sign-in failed.';
+            });
+          });
+        }
+
+        if (hostSignOutBtn) {
+          hostSignOutBtn.addEventListener('click', function () {
+            backend.hostSignOut().then(function () {
+              if (eventsUnsub) { eventsUnsub(); eventsUnsub = null; }
+              setHostAuthed(false);
+              showConnection('disconnected', 'Signed out', 'Sign in as host to resume.', 'Host signed out.');
+            }).catch(function (err) {
+              $('feedback').textContent = (err && err.message) || 'Sign out failed.';
+            });
+          });
+        }
+
+        $('triggerCrisisBtn').addEventListener('click', function () {
+          var cId = $('crisisSelect').value;
+          var tId = $('crisisTarget').value || 'all';
+          if (!cId) return;
+          $('feedback').textContent = 'Triggering crisis…';
+          backend.triggerCrisis(cId, tId).then(function (res) {
+            $('feedback').textContent = 'Crisis triggered for ' + res.affectedTeams + ' team(s).';
+            return refreshHost();
+          }).catch(function (err) {
+            if (err && (err.status === 401 || err.status === 403)) setHostAuthed(false);
+            $('feedback').textContent = err.message || 'Failed to trigger crisis.';
+          });
+        });
+
+        $('resetGame').addEventListener('click', function () {
+          var tId = $('crisisTarget').value || 'all';
+          var label = tId === 'all' ? 'ALL active Round 2 teams' : tId;
+          if (!window.confirm('Reset Round 2 township state for ' + label + '?')) return;
+          $('feedback').textContent = 'Resetting…';
+          backend.hostResetTeam(tId).then(function (res) {
+            $('feedback').textContent = 'Reset ' + res.resetCount + ' township(s).';
+            return refreshHost();
+          }).catch(function (err) {
+            if (err && (err.status === 401 || err.status === 403)) setHostAuthed(false);
+            $('feedback').textContent = err.message || 'Reset failed.';
+          });
+        });
+
+        setHostAuthed(false);
+        backend.fetchAuthSession().then(function (sess) {
+          if (sess && sess.authenticated && sess.role === 'host') {
+            startHostConsole();
+          } else {
+            showConnection('disconnected', 'Host sign-in required', 'Enter the host passcode above.', 'Host authentication required.');
+          }
+        }).catch(function (err) {
+          showConnection('disconnected', 'Backend unreachable', (err && err.message) || 'Check server status.', 'Could not check session.');
+        });
+        return;
+      }
+
       document.querySelectorAll('[data-command]').forEach(function (button) {
         button.addEventListener('click', function () {
           if (!state || pendingCommand) return;

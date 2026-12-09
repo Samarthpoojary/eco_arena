@@ -1,9 +1,9 @@
 # Stage 16 — Round 2 township (team-only map)
 
 Date: 2026-12-07
-Status: IN PROGRESS (Stages 1–4 complete; Stages 5–6 pending)
+Status: IN PROGRESS (Stages A–D test refresh complete; gameplay-rule and deployment work pending)
 
-Rules for this build: one stage at a time; Round 1 auction flow is a partner's work and is only touched where needed to open Round 2; no backend, authentication, crisis logic or persistence; nothing invented (recipes, rates, prices, starting balances stay provisional or inactive).
+Rules for this build: one stage at a time; Round 1 is integrated only as needed for authenticated access; backend authentication and persistence are implemented; unconfirmed recipes, rates, prices, starting resources, crisis effects, and scoring stay inactive or provisional.
 
 ## 16.1 — Data and handoff (prompt "Stage 1")
 Status: COMPLETE
@@ -73,21 +73,21 @@ Open Round 2 only for the signed-in team whose awarded box has been opened, show
 - No general visual review of all map states, alternate desktop window size, host-console one-team view, or building placement from the opened team flow was performed in this task.
 - Organizer confirmation is still needed for the meaning of "unlocked" and the resource classifications. The mystery-box guide was not available.
 
-## Stage 3 — production and market UI (complete)
-Status: COMPLETE (frontend UI only; backend confirmed later)
+## Stage 3 — production and market UI
+Status: COMPLETE (production stays inactive; market uses backend actions)
 
 What was done:
 - Updated `eco_arena_round1.js` with 30-box catalog (Boxes 21–30 provisional defaults; Box 3 corrected to Feed Mill + Fruits per organizer guide; Box 21 noted as duplicate, conflict recorded without changing Box 21).
-- Updated `round2-handoff.js` with `needsInput()` helper and Stage 3 UI signals (`ready`/`req` card classes).
-- Updated `eco_arena.html` build mode: shows `⚠ Missing: <resource>` on cards whose factory has no confirmed recipe and the resource is not in the box's sources. Market mode shows honest prototype state: "No inventory yet. Other teams' listings arrive with the shared market in Stage 3." Production mode explains recipes not confirmed, quantities/rates not provided.
+- Stage C removed the draft factory-input mapping and `⚠ Missing` claims. No recipe or resource requirement is inferred without organizer confirmation.
+- `eco_arena.html` uses backend-validated market list/buy/cancel actions and displays server-provided offers. Production remains inactive in the UI and backend until rules are confirmed.
 - Updated `SOURCE_OF_TRUTH.md` section 71: Box 3/21 duplicate recorded.
 - Updated `PROGRESS.md`: Stage 3 complete.
 - UI explains: factory recipe unconfirmed → factory stays inactive; resource type unconfirmed → inputs needed through marketplace; production quantities, rates, and timing not confirmed per organizer.
 
-What remains blocked until backend confirmation:
+What remains blocked until organizer confirmation:
 - Actual production recipes, inputs, outputs, quantities, and rates (guide gives names only).
-- Shared marketplace state (requires backend; prototype shows empty/honest state).
-- Cancel & Reclaim for separate marketplace (kept per user decision).
+- Starting GC and inventory; new townships intentionally begin empty.
+- Crisis effects and scoring.
 - Crisis logic, population work, city-animation work.
 
 ### Next stage
@@ -139,45 +139,63 @@ Add living-city animations, visual polish, and diegetic UI enhancements to the R
 ### Next stage
 Stage 6 — Backend integration handoff/documentation.
 
-## Stage 6 — Backend integration handoff/documentation
-Status: PENDING (Stages 1–5 complete)
+## Stage 6 — Backend integration and cross-device synchronization
+Status: IN PROGRESS (Stages A–C complete; Stage D integration-test refresh complete; game-rule and deployment work pending)
 
-### Objective
-Connect `ECOArenaRound2Handoff.setProvider()` from a backend; confirm production recipes, market state, and quantities from the organizer's guide.
+### Stage A — Workspace reconciliation & rule cleanup (complete)
+- Backed up pre-Stage-A local changes to scratch (`local_changes.patch` + file copies).
+- Aligned `eco_arena.html`, `round2-handoff.test.js`, `eco_arena_auction.html`, and `eco_arena_auction_host.html` with `origin/main` (`c7553bd`: blurred preview gate, no player Reset/Ranks, `prototype-local` rejection, Round 1 fail-closed gate) while preserving Round 1 UI fixes (player single-border combobox, amber Physical bidding alert, host `On display` overlap fix, redesigned team roster, and sale combobox/modal).
+- Disabled invented factory recipes (`RECIPES = {}`), invented crisis penalties/drains (`CRISES = {}`), and invented scoring formulas in `eco_arena_engine.js`.
 
-### Pending work
-- Provide backend `setProvider()` implementation with `getCurrentTeam()`, `getAwardedBox()`, `getSavedState()`, optional `saveState()`, and `subscribe()`.
-- Confirm production recipes, inputs, outputs, quantities, and rates from organizer guide.
-- Connect shared marketplace state with proper GC and inventory management.
-- Implement crisis logic and resolution flow.
-- Add population scoring and final summary.
+### Stage B — Authoritative Round 1 gate, HttpOnly hashed-token auth, CSRF & role checks (complete)
+- Added `round1_open` (default `0`, fail-closed) to `round1_meta` in `server.js` with `POST /api/round1/availability` (host-only) and enforcement on `POST /api/round1/signin`.
+- Switched sessions to `HttpOnly` `eco_session` cookies with SHA-256 hashed tokens in SQLite `sessions`, removing raw token JSON responses and `sessionStorage` token storage from `eco_arena_backend.js`.
+- Added `eco_csrf` + `X-CSRF-Token` (`timingSafeEqual`) and same-origin `Origin` checks on all state-changing API routes, plus strict `host` vs `player` role enforcement and `code` redaction on non-host `GET /api/round1/state`.
+- Wired Round 1 availability gate and host passcode sign-in UI in `eco_arena_auction.html`, `eco_arena_auction_host.html`, and `eco_arena_host.html`.
+- Verified with `stageB-auth.test.js` (41 HTTP integration assertions), `round2-handoff.test.js` (17 assertions), and Node syntax/inline-script checks.
+- Stage C completed authenticated Round 2 persistence. The Stage D test-contract refresh and remaining rule/deployment work are tracked below.
 
-### Deliverables
-- Backend provider contract confirmed and wired.
-- Production recipes, rates, and timing documented per organizer guide.
-- Shared marketplace fully functional with backend state.
-- Crisis logic and resolution flow complete.
-- Population scoring and final city summary.
+### Stage C — Authenticated Round 2 map state (complete)
+- `eco_arena.html` loads `eco_arena_backend.js` after `round2-handoff.js` and before requesting a session. The provider reads the HttpOnly-cookie-authenticated `/api/round2/session`; the map accepts state only when the authenticated team, awarded/unlocked box, and saved-state team/box IDs agree. It also loads `eco_arena_engine.js` for the existing display-only population range shown in the Build panel.
+- The map hydrates one team from backend `saved` fields (`buildings`, `inventory`, `gc`, `history`) and replaces its state only with server responses. Build and marketplace actions use existing per-action APIs with server-side authorization and validation; there is no generic client-supplied township-state save. Market listings are public offers, not access to another team's private township state.
+- Gated/loading, signed-out, locked, and connection-error states retain the blurred generic preview. Revalidation clears in-memory private state and the host bridge snapshot before checking access; the map also revalidates on tab visibility, authentication/auction events (including while gated), relevant team events, and event-stream reconnects.
+- New townships and host resets start empty (`GC: 0`, empty inventory/buildings) rather than receiving invented starter resources or buildings. The player session no longer returns the global leaderboard. Production is inactive in the map and its API returns HTTP 409 until organizers confirm recipes, amounts, and timing. Recipe data remains empty; scoring remains inactive/display-only.
+- Verification: `stageC-backend.test.js` passed 21 HTTP assertions on a temporary SQLite DB, including sign-in, locked/opened boxes, empty initialization, server-validated build and market persistence, forged client-state/team IDs, cross-team access denial, leaderboard omission, and state/history persistence after server restart. `stageB-auth.test.js` passed 41 assertions; `round2-handoff.test.js` passed 17 assertions. Browser checks against a separate temporary backend verified Alpha-to-Beta session switching (old map cleared while Beta was locked, then Beta's map automatically loaded after box opening), the Build panel and display-only population range, and inactive production. Signed-out, locked, and simulated connection-error states retained a `blur(2px)` canvas and no team HUD; retry returned to the signed-out state. JavaScript syntax and inline-script parsing passed.
+- Remaining: organizer-confirmed starting resources are absent, so new teams have no GC or inventory and cannot build/trade until an approved funding/setup rule exists. Existing displayed/server-enforced build costs remain prototype defaults and still need organizer confirmation. Stage D's test-contract refresh is now recorded below; game-rule and deployment work remains pending.
 
-## Integration follow-up (2026-12-09)
+### Stage D — Current-contract backend integration test (complete for this task)
+- Replaced the obsolete `X-Eco-Session` test flow in `stage6-backend.test.js` with an HTTP client that retains server-issued cookies, sends the HttpOnly `eco_session` cookie and matching `X-CSRF-Token`, checks CSRF and same-origin rejection, and never expects raw session tokens in JSON.
+- The test covers closed-by-default Round 1, host open/close, host/player route boundaries, distinct player sessions, locked/opened boxes, team-only Round 2 reads and resets, empty initial resources, and state fields after a server restart. A test-only SQLite fixture seeds synthetic values solely to exercise persistence; no gameplay API or game rule is added.
+- Inactive-rule checks assert empty `RECIPES`/`CRISES`, HTTP 409 for production with no state change, an empty host crisis catalog, and HTTP 400/no township effect for an unknown crisis.
+- `node stage6-backend.test.js` passed 57 assertions using a temporary SQLite database; its temporary DB directory is removed in `finally`. The test also checks the health endpoint and Round 1 SSE notification.
+- Regression run: `node stageB-auth.test.js` passed 41 assertions; `node stageC-backend.test.js` passed 21 assertions; `node round2-handoff.test.js` passed 17 assertions. JavaScript syntax checks passed.
+- Same-browser browser flow against a separate temporary backend: host signed in, opened Round 1, created a team and code, recorded a Box 01 award, and player signed in, opened the box, then loaded only that team's unblurred Round 2 map (GC 0). Temporary DB/server were cleaned up.
+- Browser limitation found: `eco_arena_auction_host.html` and `eco_arena_auction.html` still show static “Local/Same-browser prototype” and local-storage/non-secure-code notices even while the backend is connected. The workflow worked, but this copy is misleading and was not changed in this test-only task. Browser coverage used one browser profile and loopback HTTP; separate-device behavior and production TLS/Secure-cookie deployment were not checked.
+
+### Remaining gameplay-rule and deployment work (not started)
+- Activate production only after organizers confirm recipes, outputs, rates, and timing.
+- Implement crisis effects and scoring only after organizers confirm those rules.
+- Complete any remaining deployment/live-browser checks without exposing cross-team private map state.
+
+## Integration follow-up (2026-12-09; pre-Stage-B baseline at c7553bd)
 
 ### Changes made
 - The player-facing Round 2 map no longer renders a Reset menu/button or Reset confirmation panel. The separate host-only Reset command remains in `eco_arena_host.html` and its bridge handler.
 - Map bootstrap now starts in a gated loading state, distinguishes signed-out, missing-box, unopened-box, and provider/connection-error states, and offers a retry after connection errors. It rejects the default `prototype-local` source because it is not authenticated. A backend `ready` handoff initializes one map team from the returned team and awarded, unlocked box; it does not expose a team switcher.
 - The shared township background now renders in every gated state from a generic, empty preview model, never from a saved or session team. The canvas is lightly blurred beneath the status card; HUD, map actions, zoom controls, and build placement remain unavailable until the authenticated `ready` handoff. The authenticated map is unblurred only after validation.
 - Browser verification exposed and fixed a renderer error: the ambient car animation referenced lane 3 while only two lanes were defined. The already-configured third outer loop is now included in the road lanes.
-- Round 1 player sign-in now fails closed with the clear message **“Round 1 is not open yet.”** Round 1 host and player pages disclose that backend availability control is unavailable. No non-authoritative host toggle was added.
+- At this frontend-only checkpoint, Round 1 player sign-in failed closed with the clear message **“Round 1 is not open yet.”** The host and player pages disclosed that backend availability control was unavailable; no non-authoritative host toggle was added. Stage B below supersedes this blocker with a backend-controlled gate.
 - Repository-wide search of the active player UI found no rank/ranking display. `eco_arena_old.html` is an untracked historical copy and is not the active player page; its prototype Reset remains outside the active UI.
 
-### Diagnosis and backend contract required
+### Pre-Stage-B diagnosis and backend contract
 - This project contains only static HTML/JavaScript and Markdown; there is no backend source, API client/request, backend provider bootstrap, or Round 1 availability setting. The active map loads `eco_arena_round1.js` then `round2-handoff.js` and immediately calls `ECOArenaRound2Handoff.getSession()` from its inline script. No backend provider calls `setProvider()` before that request. The handoff therefore uses its default `prototype-local` provider: it reads the Round 1 `localStorage` adapter and a team id from `sessionStorage`. That is not authenticated, durable, or cross-device.
 - The existing Round 2 provider interface is already documented and was not changed: call `setProvider()` before the map's inline bootstrap; provide `getCurrentTeam()` returning `{id, name}` or `null` for signed-out/invalid/expired sessions, `getAwardedBox()` returning `{boxId, land, houseTiers, factory, resource, unlocked}` or `null`, and `getSavedState()`. The box must use `unlocked: true` only after the backend confirms it is opened. Reject failed network/service requests so `getSession()` can report `error`. The backend developer must map the real auth/session service to these existing methods and load its provider after the handoff script and before the map bootstrap. This repository does not establish a provider script path, route, or other response fields; none are proposed here.
 - Round 1 currently signs players in by comparing a team code against browser-local `ECOArenaRound1` state. There is no host open/close control or server-side authorization. To support host-controlled availability, the backend must persist Round 1 as closed when no explicit host-open action has occurred; authorize only the host to change that state; expose the authoritative current availability to player and host pages; reject player sign-in and every protected Round 1 action server-side while closed; and make changes apply across sessions/devices. The exact routes, payload field names, and auth mechanism must come from the backend developer's existing service contract. Frontend hiding/disabling alone is not enforcement.
-- Until that service contract is implemented, the player page is disabled and the host page states that availability control is unavailable. This prevents the local UI from implying that Round 1 is open or that a browser-only toggle would secure it. The requested live host open/close control and backend enforcement remain blocked.
+- At this checkpoint, the player page was disabled and the host page stated that availability control was unavailable. This prevented the local UI from implying that Round 1 was open or that a browser-only toggle would secure it. Stage B below implements the backend gate and host control.
 
 ### Verification
 - `node --check` passed for `round2-handoff.js`, `eco_arena_round1.js`, and `round2-handoff.test.js`; `node round2-handoff.test.js` passed with 17 assertions, including invalid/expired session and rejected-provider connection error.
 - Node parsed inline scripts from `eco_arena.html`, `eco_arena_auction.html`, and `eco_arena_auction_host.html`; an HTTP smoke check returned 200 for all three pages and both adapter scripts.
 - Browser test with a mock handoff covered provider missing (real local fallback), checking/loading (pending session), signed-out, missing box, locked box, and valid unlocked team. All denied/loading states had a visible blurred map, correct status card, no action controls, and no test private team name. The valid state was unblurred and showed only the authorized test team. No page errors occurred after the lane fix.
 - Static source checks confirmed map `ready` derives the only team from the handoff, player-facing Reset/rank controls are absent from the active map UI, and host-only map Reset remains.
-- Backend-issued valid/expired sessions, Round 1 open/closed state, API responses, and actual backend network failures could not be exercised: no backend/provider exists in this project and no application API requests are present in the source. The browser test's backend states were mocked and do not verify a real service. Static local assets and script order were inspected; the expected relative links point to `eco_arena.html` and `eco_arena_auction.html`.
+- Backend-issued valid/expired sessions, Round 1 open/closed state, API responses, and actual backend network failures were not exercised in this frontend-only checkpoint; the browser test's backend states were mocked. Stage B tests and limitations are documented above.
