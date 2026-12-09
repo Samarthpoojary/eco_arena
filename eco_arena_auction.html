@@ -138,6 +138,9 @@
     .round-two { margin-top: 18px; padding: 16px; border: 1px dashed var(--line); color: var(--muted); }
     .round-two h3 { margin-bottom: 6px; color: var(--tide); }
     .round-two p { margin: 0; font-size: 12px; }
+    .availability-notice { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--danger); border-left: 4px solid var(--danger); background: var(--forest); color: var(--text); font-size: 13px; line-height: 1.5; }
+    .availability-notice strong { color: var(--danger); }
+    .login-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
     .team-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; color: var(--muted); font-size: 13px; }
     .team-strip strong { color: var(--text); font-weight: 600; }
     .footer-note { margin: 22px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
@@ -179,6 +182,7 @@
         </div>
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
+      <p class="availability-notice" role="status"><strong>Round 1 is not open yet.</strong> Host-controlled availability is not connected to a backend, so player sign-in is disabled in this build.</p>
     </header>
 
     <main>
@@ -186,6 +190,7 @@
         <h2 id="login-heading">Choose your team and sign in</h2>
         <p class="panel-note">Search for your team, select its name, then enter the code issued by the host. Codes are local demo identifiers, not secure credentials.</p>
         <form id="login-form">
+          <fieldset class="login-fieldset" disabled>
           <div class="field">
           <label for="team-search">Find your team</label>
           <div class="team-search-control">
@@ -209,6 +214,7 @@
             <input id="team-code" name="teamCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="ECO-XXXXXX" required>
           </div>
           <div class="button-row"><button class="button" type="submit">Sign in</button></div>
+          </fieldset>
         </form>
       </section>
 
@@ -255,6 +261,7 @@
       var teamResultsStatus = document.getElementById("team-results-status");
       var teamSelectionNote = document.getElementById("team-selection-note");
       var clearTeamSearchButton = document.getElementById("clear-team-search");
+      var round1AvailabilityConfigured = false;
 
       function renderTeamChoices() {
         var selectedId = teamSelect.value;
@@ -481,6 +488,10 @@
 
       document.getElementById("login-form").addEventListener("submit", function (event) {
         event.preventDefault();
+        if (!round1AvailabilityConfigured) {
+          announce("Round 1 is not open yet. Backend availability control is not configured.", "error");
+          return;
+        }
         try {
           var selectedTeam = state.teams.filter(function (team) {
             return team.id === teamSelect.value && team.name.trim();

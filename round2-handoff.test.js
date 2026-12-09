@@ -16,6 +16,10 @@ eq(r.box.items[6].recipe,null,'no recipe invented');eq(r.box.items[7].classifica
 eq(H.compareWithGuide([{boxId:7,factory:'Paper',resource:'Cotton'},{boxId:9,factory:'Oil',resource:'Sheep farm'}]).length,1,'conflict recorded');
 H.setProvider({source:'backend',getCurrentTeam:()=>Promise.resolve({id:'b1',name:'Backend Team'}),getAwardedBox:()=>({boxId:1,land:'Land 1',houseTiers:[1,2,3,4,5],factory:'Dairy',resource:'Bamboo',unlocked:true}),getSavedState:()=>({x:1})});
 r=await H.getSession();eq([r.status,r.source,r.saved.x],['ready','backend',1],'backend provider');
+H.setProvider({source:'backend',getCurrentTeam:()=>null,getAwardedBox:()=>null,getSavedState:()=>null});
+eq((await H.getSession()).status,'no-team','invalid or expired backend session');
+H.setProvider({source:'backend',getCurrentTeam:()=>Promise.reject(new Error('Session service unavailable')),getAwardedBox:()=>null,getSavedState:()=>null});
+eq((await H.getSession()).status,'error','backend connection error');
 let threw=false;try{H.setProvider({})}catch(e){threw=true}eq(threw,true,'bad provider rejected');
 H.useLocalPrototypeProvider();H.clearLocalTeam();eq((await H.getSession()).status,'no-team','cleared');
 console.log('PASS',ok,'assertions');})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});

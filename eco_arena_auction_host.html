@@ -205,6 +205,8 @@
     .team-placeholder { color: var(--muted); font-size: 11px; }
     .team-target-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; margin: 14px 0 7px; }
     .team-target-note { margin: 0 0 16px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .availability-notice { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--danger); border-left: 4px solid var(--danger); background: var(--forest); color: var(--text); font-size: 13px; line-height: 1.5; }
+    .availability-notice strong { color: var(--danger); }
 
     .history-list { display: grid; gap: 0; max-height: 350px; overflow: auto; }
     .history-item { display: grid; grid-template-columns: minmax(150px, .45fr) minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(40, 82, 58, .7); }
@@ -266,6 +268,7 @@
         </div>
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
+      <p class="availability-notice" role="status"><strong>Round 1 availability: backend control unavailable.</strong> This local host desk cannot open or close player access. Player sign-in remains closed until the backend provides an authoritative gate.</p>
     </header>
 
     <main>

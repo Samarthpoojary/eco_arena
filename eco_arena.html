@@ -5,6 +5,7 @@
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;overflow:hidden;background:#2a8fbd;font:600 14px Fredoka,system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%}
+.gated canvas{filter:blur(2px)}
 .hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
 .hud>*{pointer-events:auto}
 .chip{background:linear-gradient(#1d5f86,#123f5c);border:2px solid #0b2a40;border-radius:20px;padding:3px 11px;box-shadow:0 2px 0 #0007;white-space:nowrap}
@@ -51,7 +52,7 @@ select,input{font:inherit;border-radius:8px;border:2px solid #0b2a40;padding:3px
 .btn:active,.nav:active,.bar button:active{transform:translateY(1px) scale(.97)}.btn:focus-visible,.nav:focus-visible{outline:2px solid #ffd34d}
 .btn:disabled{filter:grayscale(1);opacity:.55;cursor:not-allowed;transform:none}.card{transition:border-color .12s,transform .12s}.card:hover{transform:translateY(-1px)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body class="gated">
 <canvas id="c"></canvas><div class="hud" id="hud"></div><div class="map-zoom" role="group" aria-label="Map zoom controls"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zoomFit" title="Fit the complete map">Fit</button><output id="zoomLevel" aria-live="polite">100%</output></div><div id="toast"></div><div id="cap">Prototype default — subject to change. Sample boxes are not final.</div><div class="bar" id="bar"></div><div id="pn"></div><div id="gate" role="status" aria-live="polite"></div>
 <script src="eco_arena_round1.js"></script>
 <script src="round2-handoff.js"></script>
@@ -79,7 +80,7 @@ function rr(R,s){const{x0,x1,y0,y1,r}=R,w=x1-x0-2*r,h=y1-y0-2*r,q=Math.PI*r/2,L=
  if(i==0)return[x0+r+s,y0,1,0];if(i==2)return[x1,y0+r+s,0,1];if(i==4)return[x1-r-s,y1,-1,0];if(i==6)return[x0,y1-r-s,0,-1];
  const j=(i-1)/2,c=[[x1-r,y0+r],[x1-r,y1-r],[x0+r,y1-r],[x0+r,y0+r]][j],b=[-Math.PI/2,0,Math.PI/2,Math.PI][j]+s/r;return[c[0]+r*Math.cos(b),c[1]+r*Math.sin(b),-Math.sin(b),Math.cos(b)]}
 const lenR=R=>2*(R.x1-R.x0-2*R.r)+2*(R.y1-R.y0-2*R.r)+2*Math.PI*R.r;
-const LNS=[{x0:.85,x1:6.15,y0:.85,y1:6.15,r:.4,d:1},{x0:1.15,x1:5.85,y0:1.15,y1:5.85,r:.2,d:-1}],S0={x0:.6,x1:6.4,y0:.6,y1:6.4,r:.12,d:1},S1={x0:1.4,x1:5.6,y0:1.4,y1:5.6,r:.12,d:1};
+const S0={x0:.6,x1:6.4,y0:.6,y1:6.4,r:.12,d:1},S1={x0:1.4,x1:5.6,y0:1.4,y1:5.6,r:.12,d:1},LNS=[{x0:.85,x1:6.15,y0:.85,y1:6.15,r:.4,d:1},{x0:1.15,x1:5.85,y0:1.15,y1:5.85,r:.2,d:-1},S0];
 const CAR=[[0,0,'#e53935'],[0,6,'#fdd835'],[0,12,'#1e88e5'],[1,2,'#43a047'],[1,8,'#8e24aa'],[2,4,'#ffb300']].map(([l,s,c])=>({l,s,c,v:.9}));
 const BIRD=[[0,0,'#ffd34d'],[6,3,'#ffe082'],[-6,3,'#fff9c4'],[0,6,'#ffffc4']].map(([l,s,c])=>({l,s,c,v:.8}));
 const SMOKE=[[0,0,'#757575'],[0,4,'#aaaaaa'],[0,8,'#dadada']].map(([l,s,c])=>({l,s,c,v:.6}));
@@ -95,6 +96,7 @@ function needsInput(t,k){if(k!='f')return null;return ECOArenaRound2Handoff.need
 function log(m){hist.unshift(m);hist=hist.slice(0,50)}
 function toast(m,bad){const e=$('#toast');e.className='';void e.offsetWidth;e.className=bad?'err':'ok';e.textContent=m;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2600)}
 let S2=null; // Round 2 session from ECOArenaRound2Handoff (signed-in team + its opened box)
+const PREVIEW_TOWNSHIP={box:{factory:null,sources:[]},b:{}};
 function init(){const bx=S2.box,tm0=S2.team;T=[{name:tm0.name,teamId:tm0.id,box:{id:bx.boxId,land:bx.land,tiers:bx.houseTiers.slice(),factory:bx.factory||null,sources:bx.resource?[bx.resource]:[]},gc:START_GC,inv:{},b:{}}];
  T[0].box.sources.forEach(s=>T[0].inv[s]=START_UNITS); // Prototype default — subject to change
  L=[];lid=1;hist=[];a=0;mode=null;pend=null;sel=null;last=null;
@@ -117,7 +119,8 @@ function buy(i,id,q){const l=L.find(x=>x.id==id),b=T[i];if(!l)return'Listing is 
 function cancel(i,id){const l=L.find(x=>x.id==id);if(!l||l.s!=i)return'Listing is closed';T[i].inv[l.r]=(T[i].inv[l.r]||0)+l.q;L.splice(L.indexOf(l),1);log(T[i].name+' cancelled a listing and reclaimed '+l.q+' '+l.r);return null}
 // ---- drawing ----
 function lay(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;const c=$('#c');c.width=W*dpr;c.height=H*dpr;
- viewTop=$('#hud').getBoundingClientRect().bottom+20;viewBottom=$('#bar').getBoundingClientRect().top-20;
+ const gated=document.body.classList.contains('gated');
+ viewTop=gated?20:$('#hud').getBoundingClientRect().bottom+20;viewBottom=gated?H-20:$('#bar').getBoundingClientRect().top-20;
  const availW=Math.max(1,W-36),availH=Math.max(1,viewBottom-viewTop);
  fitTW=Math.min(availW/12.4,availH/6.2);zoom=Math.max(MIN_MAP_ZOOM,Math.min(MAX_MAP_ZOOM,zoom));TW=fitTW*zoom;
  ox=W/2;oy=(viewTop+viewBottom)/2-11*TW/4;updateZoomControls()}
@@ -152,7 +155,7 @@ function wv(g,cx,cy,x,y){g.strokeStyle='#eaf9ff';g.lineWidth=2;for(let i=0;i<3;i
 function drawRoad(g,x,y){const hx=isR(x-1,y)||isR(x+1,y),hy=isR(x,y-1)||isR(x,y+1),q=(a,b,c,d)=>poly(g,[P(a,b),P(c,b),P(c,d),P(a,d)],'#6f747a');
  if(hx)q(x-.5,y-.3,x+.5,y+.3);if(hy)q(x-.3,y-.5,x+.3,y+.5);if(hx!=hy){const A=hx?[P(x-.5,y),P(x+.5,y)]:[P(x,y-.5),P(x,y+.5)];g.strokeStyle='#f2f2f2';g.lineWidth=2;g.setLineDash([5,6]);g.beginPath();g.moveTo(A[0][0],A[0][1]);g.lineTo(A[1][0],A[1][1]);g.stroke();g.setLineDash([])}}
 function ped(g,x,y,k,w){const u=TW,b=w?Math.abs(Math.sin(tm*9))*u*.012:0,l=w?Math.sin(tm*9)*u*.02:0;g.strokeStyle='#37474f';g.lineWidth=2;g.beginPath();g.moveTo(x-u*.01,y-u*.03-b);g.lineTo(x-u*.01+l,y);g.moveTo(x+u*.01,y-u*.03-b);g.lineTo(x+u*.01-l,y);g.stroke();g.fillStyle=k;g.fillRect(x-u*.02,y-u*.09-b,u*.04,u*.065);g.beginPath();g.arc(x,y-u*.115-b,u*.026,0,7);g.fillStyle='#f1c27d';g.fill()}
-function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const t=T[a];step(Math.min(.05,Math.max(0,tm-ptm)));ptm=tm;
+function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const preview=!T,t=preview?PREVIEW_TOWNSHIP:T[a];step(Math.min(.05,Math.max(0,tm-ptm)));ptm=tm;
  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#3aa6d4');gr.addColorStop(1,'#1f6f9f');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.strokeStyle='#fff4';g.lineWidth=2;for(let i=0;i<22;i++){const x=(i*173+tm*10)%(W+60)-30,y=(i*97)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x+14,y+7);g.stroke()}
  const mc=P(3.5,3.5);poly(g,dia(mc[0],mc[1],6.2*TW),Math.sin(tm*1.5)>0?'#fff7':'#fff4');
@@ -170,8 +173,8 @@ function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0)
    if(an<1){g.strokeStyle='#fff';g.globalAlpha=1-an;g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,an*TW*.4,an*TW*.2,0,0,7);g.stroke();g.globalAlpha=1}
    if((k=='s'||k=='f')&&tm-pa<.9){const q=(tm-pa)/.9;g.strokeStyle='#ffe082';g.globalAlpha=1-q;g.lineWidth=3;g.beginPath();g.ellipse(cx,cy,q*TW*.45,q*TW*.22,0,0,7);g.stroke();g.globalAlpha=1}}
   (E[id]||[]).forEach(o=>{const[px,py]=P(o.x,o.y);if(o.car){box(g,px,py,TW*.07,TW*.05,o.car.c);const hd=P(o.x+o.h[0]*.1,o.y+o.h[1]*.1);g.beginPath();g.arc(hd[0],hd[1]-TW*.03,TW*.014,0,7);g.fillStyle='#fff8c4';g.fill()}else ped(g,px,py,o.p.c,o.p.w<=0)});
-  if(sel==id)poly(g,dia(cx,cy,TW/2-2),null,'#ffd34d');
-  if(hov==id&&pend){const w=why(t,pend,id),v=!w;poly(g,dia(cx,cy,TW/2-2),v?'#4caf5099':'#f4433699','#fff');if(v){g.globalAlpha=.6;bld(g,pend,cx,cy,t);g.globalAlpha=1}lab=[cx,cy-TW*.62,v?'Can build here':w,v]}}
+  if(!preview&&sel==id)poly(g,dia(cx,cy,TW/2-2),null,'#ffd34d');
+  if(!preview&&hov==id&&pend){const w=why(t,pend,id),v=!w;poly(g,dia(cx,cy,TW/2-2),v?'#4caf5099':'#f4433699','#fff');if(v){g.globalAlpha=.6;bld(g,pend,cx,cy,t);g.globalAlpha=1}lab=[cx,cy-TW*.62,v?'Can build here':w,v]}}
  if(lab){g.font='600 13px Fredoka,sans-serif';g.textAlign='center';const wd=g.measureText(lab[2]).width+14;g.fillStyle='#000c';g.fillRect(lab[0]-wd/2,lab[1],wd,20);g.fillStyle=lab[3]?'#9cff9c':'#ffb4ab';g.fillText(lab[2],lab[0],lab[1]+14)}
  fx=fx.filter(f=>tm-f.t<1.2);fx.forEach(f=>{const q=(tm-f.t)/1.2;g.globalAlpha=1-q;g.fillStyle=f.c;g.font='700 20px Fredoka,sans-serif';g.textAlign='center';g.fillText(f.s,W/2,H*.2-q*30)});g.globalAlpha=1;
 // Draw cars
@@ -212,20 +215,18 @@ SMOKE.forEach(s=>{
 function ui(){const t=T[a],gf=(ui.a===a&&ui.g!==undefined&&ui.g!==t.gc)?' flash':'';ui.g=t.gc;ui.a=a;
  $('#hud').innerHTML=`<span class=chip>${t.name}</span><span class="chip pv">Box ${String(t.box.id).padStart(2,'0')} · provisional</span><a class=chip href="eco_arena_auction.html" title="Back to Round 1">‹ Round 1</a>
  <span class="chip pv">Common Township Land · provisional</span><span class="chip${gf}">GC <b>${t.gc}</b></span>${Object.entries(t.inv).filter(e=>e[1]>0).map(([k,v])=>`<span class=chip>${k} <b>${v}</b></span>`).join('')}`;
- $('#bar').innerHTML=[['build','🏗','Build'],['mkt','🛒','Market'],['prod','⚙️','Produce'],['hist','📜','History'],['reset','♻️','Reset']].map(([k,i,n])=>`<button class="${mode==k?'on':''}" data-a=${k}><span>${i}</span>${n}</button>`).join('');
+ $('#bar').innerHTML=[['build','🏗','Build'],['mkt','🛒','Market'],['prod','⚙️','Produce'],['hist','📜','History']].map(([k,i,n])=>`<button class="${mode==k?'on':''}" data-a=${k}><span>${i}</span>${n}</button>`).join('');
  const X='<button class=x data-a=close aria-label=Close>✕</button>';let h='';
  if(mode=='build'){const tp=bt(t);h=`<div class=panel>${X}<h3>Box ${String(t.box.id).padStart(2,'0')} · ${t.name}</h3>${!t.box.factory&&!t.box.sources.length?'<div class=row>This box has no factory or resource assigned yet.</div>':`<div class=row>Factory: <b>${t.box.factory||'none'}</b> · Resource: <b>${t.box.sources.join(', ')||'none'}</b></div>`}<div class=grid>${tp.map(x=>{const o=has(t,x.k);const u=needsInput(t,x.k);return`<div class="card ${pend==x.k?'sel':''} ${o?'off':''} ${u?'req':'ready'}"><b>${x.n}</b>${x.pop?`<small>Population range ${x.pop}</small>`:`<small>${x.k=='f'?'Factory · recipe unconfirmed, stays inactive':'Resource · type unconfirmed (draft label)'}</small>`}<small>${x.gc} GC · ${o?'built':'1 in box'}</small>${u?`<span class=market-empty>⚠ Missing: ${u}</span>`:''}<button class=btn data-a=pick data-i=${x.k} ${o?'disabled':''}>${pend==x.k?'Selected':'Select'}</button></div>`}).join('')}</div><div class=box-note>Estimated population for this team: <b>${estimatedPopulation(t)}</b> (display only — does not affect production or scoring)<br>Factory recipe unconfirmed: factory stays inactive until confirmed by backend. Resource type unconfirmed: inputs needed through marketplace.</div></div>`}
  if(mode=='mkt'){const own=Object.keys(t.inv).filter(k=>t.inv[k]>0);h=`<div class=panel>${X}<h3>Shared market</h3><div class=row><select id=sr>${own.map(r=>`<option>${r}</option>`).join('')}</select><input id=sq type=number min=1 placeholder=Qty style="width:62px"><input id=sp type=number min=1 placeholder="GC each" style="width:84px"><button class=btn data-a=sell>List</button></div>${own.length?L.map(l=>`<div class=row><b>${l.r} · ${l.q}</b><span class=sp>${T[l.s].name} · ${l.p} GC each</span>${l.s==a?`<button class="btn r" data-a=cancel data-i=${l.id}>Cancel &amp; Reclaim</button>`:`<input id=q${l.id} type=number min=1 value=1 style="width:54px"><button class=btn data-a=buy data-i=${l.id}>Buy</button>`}`).join(''):'<div class=row market-empty>No inventory yet. The shared marketplace will be available after backend connection.</div>'}<div class=note>Sample listings and prices: Prototype default — subject to change. Shared market requires backend; no backend = no shared listings.</div></div>`}
  if(mode=='prod'){const ks=last?[...new Set([...Object.keys(last.b0),...Object.keys(last.b1)])]:[];h=`<div class=panel>${X}<h3>Demo production</h3><div class=row><span class=sp>${Object.keys(t.b).length} buildings placed</span><button class=btn data-a=run>Run demo step</button></div>${last?`<div class=row><b>Last step: ${last.n} active</b></div>${last.note?`<div class=row>${last.note}</div>`:''}${ks.map(k=>`<div class=row><span class=sp>${k}</span>${last.b0[k]||0} → <b>${last.b1[k]||0}</b></div>`).join('')}`:'<div class=row>Build a source or factory, then run a step.</div>'}<div class=note>Sample rule: a resource building adds ${OUT} of its item (Prototype default — subject to change). Factories stay inactive until a recipe is confirmed by the backend. Houses produce nothing. Production quantities, rates, and timing are not confirmed — see organizer guide.</div></div>`}
  if(mode=='hist')h=`<div class=panel>${X}<h3>Recent actions</h3>${hist.map(x=>`<div class=row>${x}</div>`).join('')||'<div class=row>Nothing yet.</div>'}</div>`;
- if(mode=='reset')h=`<div class=panel>${X}<h3>Reset the prototype?</h3><div class=row>Teams, buildings, listings and history return to the sample setup.</div><button class="btn r" data-a=yes>Reset</button> <button class="btn g" data-a=close>Keep playing</button></div>`;
  const pn=$('#pn');if(!h&&pn.firstElementChild){pn.firstElementChild.classList.add('out');pn.dataset.m='';clearTimeout(pn._t);pn._t=setTimeout(()=>{if(!mode)pn.innerHTML=''},130)}else if(h){clearTimeout(pn._t);const same=pn.dataset.m==mode;pn.dataset.m=mode;pn.innerHTML=h;if(same)pn.firstElementChild.style.animation='none'}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const k=b.dataset.a,i=b.dataset.i;let err=null;
- if(['build','mkt','prod','hist','reset'].includes(k)){mode=mode==k?null:k;if(k!='build')pend=null}
+ if(['build','mkt','prod','hist'].includes(k)){mode=mode==k?null:k;if(k!='build')pend=null}
  else if(k=='close')mode=null;else if(k=='pick')pend=pend==i?null:i;else if(k=='run'){produce();pa=tm;flt('Production done','#ffe082')}
  else if(k=='sell')err=sell(a,$('#sr').value,+$('#sq').value,+$('#sp').value);
  else if(k=='buy')err=buy(a,i,+$('#q'+i).value);else if(k=='cancel')err=cancel(a,+i);
- else if(k=='yes')resetGame();
  if(err){toast(err,1);flt('✕','#ff8a80')}else if(k=='buy'||k=='sell'||k=='cancel'){toast(k=='buy'?'Purchase complete':k=='sell'?'Listed for sale':'Listing cancelled, stock returned');flt(k=='buy'?'Bought':k=='sell'?'Listed':'Reclaimed','#9cff9c')}ui()});
 const MAP_HOST_STATE_KEY='ecoArena.map.host.snapshot.v1';
 const MAP_HOST_COMMAND_KEY='ecoArena.map.host.command.v1';
@@ -302,10 +303,17 @@ cv.addEventListener('click',e=>{if(!T)return;const id=pick(e);sel=id;if(!id)retu
  else{const k=T[a].b[id],[x,y]=id.split(',').map(Number),n=k&&bt(T[a]).find(z=>z.k==k);toast(n?n.n+(n.pop?' · population range '+n.pop:''):SP.beach.includes(id)?'Special beach plot: available':SP.shallow.includes(id)?'Special shallow-water plot: available':feat(x,y)?'Plot '+id+': '+feat(x,y)+' (not buildable)':tk(x,y)=='land'?'Plot '+id+': empty':'Not buildable')}ui()});
 addEventListener('resize',lay);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function gateLoading(){document.body.classList.add('gated');$('#gate').innerHTML='<div class="gatebox"><h2>Checking township access</h2><p>Verifying your team and unlocked mystery box…</p></div>'}
 function gateShow(s){document.body.classList.add('gated');
- const m={'no-team':['Sign in to open your township','Round 2 opens for the team that signed in on the Round 1 page.'],'no-box':['No mystery box yet','Your team has not been awarded a box. The host records the physical auction result.'],'locked':['Open your mystery box first','Your box is awarded. Open it on the Round 1 page to unlock Round 2.']}[s.status]||['Round 2 is unavailable',s.message||'The handoff failed.'];
- $('#gate').innerHTML='<div class="gatebox"><h2>'+esc(m[0])+'</h2><p>'+esc(m[1])+'</p><a class="btn" href="eco_arena_auction.html">Go to Round 1</a><small>Prototype fallback: same browser only, not secure.</small></div>'}
-ECOArenaRound2Handoff.getSession().then(function(r){if(r.status==='ready'){S2=r;init();ui();lay();startMapHostBridge()}else gateShow(r)});
+ const m={'no-team':['You’re signed out','Sign in on the Round 1 page to open your township.'],'no-box':['No mystery box yet','Your team has not been awarded a box. The host records the physical auction result.'],'locked':['Open your mystery box first','Your box is awarded. Open it on the Round 1 page to unlock Round 2.'],'error':['Connection error','Could not verify your team and box. Check your connection, then try again.']}[s.status]||['Round 2 is unavailable',s.message||'The handoff could not verify access.'];
+ const details=s.status==='error'&&s.message?'<p>'+esc(s.message)+'</p>':'';
+ const retry=s.status==='error'?'<button class="btn" type="button" data-gate-retry>Try again</button>':'';
+ const providerNote=s.source==='prototype-local'?'<small>Local demo data is not authenticated. The backend session provider is not loaded.</small>':'';
+ $('#gate').innerHTML='<div class="gatebox"><h2>'+esc(m[0])+'</h2><p>'+esc(m[1])+'</p>'+details+'<a class="btn" href="eco_arena_auction.html">Go to Round 1</a>'+retry+providerNote+'</div>'}
+function requestSession(){gateLoading();lay();
+ ECOArenaRound2Handoff.getSession().then(function(r){if(r.source==='prototype-local'){gateShow({status:'error',source:r.source,message:'No authenticated backend session provider is loaded. Local demo data cannot open a player township.'});return}if(r.status==='ready'){S2=r;init();ui();document.body.classList.remove('gated');$('#gate').innerHTML='';lay();startMapHostBridge()}else gateShow(r)}).catch(function(error){gateShow({status:'error',message:error&&error.message||'The session provider could not be reached.'})})}
+$('#gate').addEventListener('click',function(e){if(e.target.closest('[data-gate-retry]'))requestSession()});
+requestSession();
 if(typeof ResizeObserver==='function'){const layoutObserver=new ResizeObserver(lay);layoutObserver.observe($('#hud'));layoutObserver.observe($('#bar'))}
-(function lp(t){tm=t/1000;if(T)draw();requestAnimationFrame(lp)})(0);
+(function lp(t){tm=t/1000;draw();requestAnimationFrame(lp)})(0);
 </script></body></html>
