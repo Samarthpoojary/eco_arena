@@ -7,7 +7,7 @@
   <title>ECO ARENA - Round 1 host desk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -380,23 +380,158 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
+    :root {
+      --bg: #121614;
+      --surface: #1A1F1C;
+      --border: #2A322D;
+      --cream: #EEEDE2;
+      --text: #C9CCC2;
+      --muted: #8C9389;
+      --gold: #D4B45A;
+      --maroon: #6B2335;
+      --green: #23683A;
+      --navy: #2F4F7A;
+      --charcoal: #2B2F33;
+      --danger: #E07070;
+      --teal: #5FB3C9;
+      --ink: var(--bg);
+      --forest: var(--surface);
+      --panel: #202722;
+      --panel-raised: #242B26;
+      --line: var(--border);
+      --leaf: var(--teal);
+      --brass: var(--gold);
+      color-scheme: dark;
+      font-family: "Instrument Sans", Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body { background: var(--bg); color: var(--text); font-family: "Instrument Sans", Inter, sans-serif; }
+    h1, h2, h3, .package-register summary { color: var(--cream); font-family: "Cormorant Garamond", Georgia, serif; }
+    h1 { margin: 0 0 8px; font-size: clamp(42px, 6vw, 72px); font-weight: 600; line-height: .96; letter-spacing: -.035em; }
+    h2 { font-size: clamp(25px, 3vw, 32px); font-weight: 600; letter-spacing: 0; }
+    h3 { font-weight: 600; }
+    .shell { max-width: 1160px; padding: 0 clamp(18px, 4vw, 48px) 48px; }
+    .masthead { align-items: center; padding: 20px 0; border-color: var(--border); }
+    .brand { gap: 0; }
+    .brand-mark { display: none; }
+    .brand-name { color: var(--cream); font-size: 15px; letter-spacing: .12em; }
+    .brand-subtitle { margin-top: 2px; font-size: 12px; }
+    .event-date { color: var(--gold); font: 600 14px "Cormorant Garamond", Georgia, serif; letter-spacing: .04em; }
+    .prototype-label { max-width: none; padding: 0; border: 0; background: transparent; text-align: right; }
+    .prototype-label strong { display: none; }
+    .prototype-label span { color: var(--muted); }
+    .host-hero { padding: clamp(38px, 6vw, 68px) 0 24px; }
+    .host-hero-kicker { margin: 0 0 8px; color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+    .host-hero .intro { max-width: 650px; color: var(--muted); }
+    .deployment-row { display: flex; justify-content: flex-end; min-height: 20px; margin: -4px 0 8px; }
+    .status-line { min-height: 20px; margin: 8px 0 14px; }
+    .availability-notice { margin: 0 0 22px; padding: 15px 18px; border: 1px solid rgba(212,180,90,.25); border-left: 3px solid var(--gold); border-radius: 0 10px 10px 0; background: rgba(212,180,90,.08); color: var(--text); }
+    .availability-notice strong { color: var(--gold); }
+    #availability-bar[style] { justify-content: space-between; }
+    .panel { border-color: var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 10px 26px rgba(0,0,0,.14); }
+    .workbench { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+    .column { min-width: 0; }
+    .panel-head { align-items: center; }
+    .panel-note, .team-target-note { color: var(--muted); }
+    .field label, .field-label { color: var(--muted); }
+    input, select { border-color: var(--border); border-radius: 10px; background: var(--bg); color: var(--cream); }
+    input { font-family: "JetBrains Mono", monospace; }
+    input[type="search"], select, .team-name-form input { font-family: "Instrument Sans", Inter, sans-serif; }
+    input:focus-visible, select:focus-visible { border-color: var(--gold); }
+    .button, .mini-button { min-height: 42px; height: 42px; border-radius: 9px; transition: transform .18s ease, background .18s ease, border-color .18s ease, opacity .18s ease; }
+    .button { border-color: var(--gold); background: var(--gold); color: #171711; }
+    .button:hover:not(:disabled) { transform: translateY(-1px); background: #e2c36e; }
+    .button.secondary { border-color: var(--border); background: transparent; color: var(--text); }
+    .button.gold { border-color: var(--gold); background: var(--gold); color: #171711; box-shadow: none; }
+    .button.danger, .mini-button.danger { border-color: var(--danger); color: var(--danger); }
+    .mini-button { padding-inline: 13px; border-color: var(--border); background: var(--panel-raised); color: var(--text); }
+    .mini-button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--gold); }
+    .button:focus-visible, .mini-button:focus-visible, input:focus-visible, select:focus-visible, .filter-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .button-row { gap: 9px; }
+    .docket { position: relative; border-color: var(--border); border-left-color: var(--gold); border-radius: 12px; background: var(--bg); box-shadow: inset 0 0 0 1px rgba(238,237,226,.025); }
+    .docket-top { flex-wrap: wrap; align-items: flex-start; }
+    .package-number { color: var(--gold); }
+    .package-status { max-width: 100%; padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
+    .package-status[data-status="shown"] { border-color: var(--gold); color: var(--gold); }
+    .package-status[data-status="unsold"] { color: var(--gold); }
+    .package-status[data-status="sold"] { border-color: rgba(95,179,201,.45); color: var(--teal); }
+    .package-price, .team-code { color: var(--gold); }
+    .content-item, th, td, .history-item { border-color: var(--border); }
+    .current-alert { color: var(--muted); }
+    .current-alert strong { color: var(--gold); }
+    .sale-search-icon { color: var(--gold); }
+    input.sale-search-input { border-radius: 10px; }
+    input.sale-search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,180,90,.18); }
+    .sale-dropdown { border-color: var(--border); border-radius: 10px; background: var(--surface); }
+    .sale-option { font-family: "Instrument Sans", Inter, sans-serif; }
+    .sale-option mark { background: rgba(212,180,90,.28); color: var(--cream); }
+    .sale-chip { border-color: var(--gold); background: rgba(212,180,90,.1); }
+    .roster-progress-track { border-color: var(--border); background: var(--bg); }
+    .roster-progress-fill { background: var(--gold); }
+    .filter-chip { border-color: var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); }
+    .filter-chip[aria-pressed="true"] { border-color: var(--gold); background: rgba(212,180,90,.12); color: var(--gold); }
+    .roster-list { gap: 9px; scrollbar-color: var(--gold) var(--surface); scrollbar-width: thin; }
+    .team-card { gap: 10px; padding: 14px; border-color: var(--border); border-radius: 11px; background: #171c19; }
+    .team-card:hover { border-color: #59645b; }
+    .team-card-main { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; }
+    .team-num { border-color: var(--border); background: var(--bg); color: var(--muted); }
+    .team-name-form { flex-wrap: wrap; }
+    .team-name-form input { min-width: 120px; border-radius: 8px; font-size: 14px; }
+    .team-card-meta { justify-content: flex-start; }
+    .team-badges { gap: 8px; }
+    .code-badge-wrap { min-height: 34px; border-color: rgba(212,180,90,.35); border-radius: 8px; background: rgba(212,180,90,.08); }
+    .team-code { font-size: 12px; }
+    .copy-code-btn { min-height: 28px; border-color: var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+    .status-pill { min-height: 34px; padding: 5px 11px; border-radius: 999px; font-size: 12px; }
+    .status-pill.opened { border-color: var(--teal); background: var(--teal); color: #102126; }
+    .status-pill.awarded { border-color: var(--green); background: rgba(35,104,58,.28); color: #a9d8b2; }
+    .status-pill.unassigned { border-color: #59635d; background: transparent; color: var(--muted); }
+    .team-actions { gap: 7px; }
+    .team-placeholder, .empty-state, .team-count, .range-note { color: var(--muted); }
+    .package-register { margin-top: 18px; }
+    .package-register summary { font-size: 25px; }
+    .package-register summary span { color: var(--muted); }
+    .table-wrap { scrollbar-color: var(--gold) var(--surface); scrollbar-width: thin; }
+    th { color: var(--gold); }
+    td:first-child { color: var(--gold); }
+    .modal-card { border-color: var(--border); background: var(--surface); }
+    .toast-copy { border-color: var(--teal); background: var(--surface); color: var(--teal); }
+    @media (max-width: 960px) {
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .shell { padding-inline: 16px; }
+      .masthead { padding-block: 16px; }
+      .host-hero { padding-top: 38px; }
+      .team-card-main { grid-template-columns: 34px minmax(0, 1fr); }
+      .team-card-main .team-actions { grid-column: 1 / -1; }
+      .team-card-meta { align-items: flex-start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .button, .mini-button, .roster-progress-fill { transition: none !important; }
+      .button:hover:not(:disabled), .mini-button:hover:not(:disabled) { transform: none; }
+    }
   </style>
 </head>
 <body>
   <div class="shell">
     <header>
       <div class="masthead">
-        <div>
-          <div class="brand">
-            <span class="brand-mark" aria-hidden="true">E</span>
-            <div>
-              <p class="brand-name">ECO ARENA</p>
-              <p class="brand-subtitle">Round 1 host desk</p>
-            </div>
+        <div class="brand">
+          <div>
+            <p class="brand-name">ECO ARENA</p>
+            <p class="brand-subtitle">Round 1 host page</p>
           </div>
-          <h1>Physical auction</h1>
-          <p class="intro">Show one package at a time, then record the result after bidding in the room. This page does not collect bids.</p>
         </div>
+        <span class="event-date">IEEE Week 2026</span>
+      </div>
+      <section class="host-hero">
+        <p class="host-hero-kicker">Round 1 · Host desk</p>
+        <h1>Physical auction</h1>
+        <p class="intro">Show one package at a time, then record the result after bidding in the room. This page does not collect bids.</p>
+      </section>
+      <div class="deployment-row">
         <div class="prototype-label" id="deployment-notice">
           <strong id="deployment-notice-title">Checking backend connection</strong>
           <span id="deployment-notice-copy">Host controls and Round 1 state require the ECO ARENA backend.</span>

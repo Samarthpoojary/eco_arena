@@ -6,15 +6,23 @@
   "engines": {
     "node": ">=24.18.0 <25"
   },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "postgres": "^3.4.7"
+  },
   "scripts": {
     "start": "node server.js",
     "build": "node scripts/build-frontend.js",
+    "test:db": "node api-db.test.js",
     "test:handoff": "node round2-handoff.test.js",
     "test:stage-b": "node stageB-auth.test.js",
     "test:stage-c": "node stageC-backend.test.js",
     "test:stage-d": "node stage6-backend.test.js",
     "test:stage-e": "node stageE-deployment.test.js",
     "test:traffic": "node eco_arena_traffic.test.js",
-    "test": "npm run test:handoff && npm run test:traffic && npm run test:stage-b && npm run test:stage-c && npm run test:stage-d && npm run test:stage-e"
+    "test": "npm run test:db && npm run test:handoff && npm run test:traffic && npm run test:stage-b && npm run test:stage-c && npm run test:stage-d && npm run test:stage-e"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
   }
 }

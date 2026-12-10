@@ -1,54 +1,54 @@
 # ECO ARENA — Current Stage and Remaining Work
 
-Updated: 2026-12-10
-
 ## Current status
 
-Stage 16 (Round 2 township) has its core implementation and backend integration complete. Deployment readiness is prepared, but the app has not been deployed. Organizer decisions and production-host verification remain release blockers.
+The Supabase/Postgres and Vercel migration is implemented locally. The user has applied `supabase/schema.sql` and verified its RLS/publication setup. Async database access, the shared Round 1/Round 2/Host routes, Supabase Realtime, and the Vercel `hnd1` catch-all function are in place.
 
-## Implemented changes by area
+The automated suite passes against an embedded PostgreSQL test database. No live Supabase credentials were used for integration testing, no SQLite records have been transferred, and nothing has been deployed to Vercel.
 
-### Backend, authentication, and team state
-- Node backend with SQLite persistence, HttpOnly sessions, CSRF validation, host/player role checks, Round 1 closed by default, and host-controlled opening.
-- Round 2 township state is scoped to the authenticated team and persisted by the backend. Server validates state-changing actions; recipes, production, build costs, and starting resources remain inactive/unconfigured.
-- Host can lock/unlock each team's map, enter activity/puzzle points, and inspect team-scoped state.
-- Player map hides the History button intentionally; history remains in backend state.
-- Generic township preview remains blurred for signed-out, locked, unavailable, and no-box access. A real team map should be exposed only after backend authentication, box award, and map unlock are confirmed.
+## Implemented
 
-### Crisis content
-- The supplied `ECO_ARENA_Round_Two_Rules_Website_Brief.pdf` does not provide authoritative card-by-card names, choices, GC costs, and hidden scores.
-- The unverified, previously untracked `eco_arena_crises.js` draft was removed from the workspace and is not shipped. Normal backend startup has no crisis catalog; host/player APIs return no cards and reject publish/edit/choice operations until approved data is supplied. Test-only fixtures are injected by backend integration tests and are not production defaults.
-- No starting GC, crisis effects, or scoring rules are inferred. Card 20's “all five land types” wording remains a flagged organizer mismatch; no five-land-type map has been implemented.
-
-### Frontend, performance, and deployment preparation
-- Frontend build emits a static `dist/` site and accepts the API origin through `ECO_ARENA_API_BASE_URL`.
-- Netlify configuration and a separate Node API setup are documented. Backend production startup requires `ECO_HOST_CODE`, exact `ECO_ALLOWED_ORIGINS`, and an absolute `ECO_DB_PATH` on durable storage.
-- Traffic following/rendering improvements reduce known collision and rendering costs, but constant FPS has not been guaranteed or benchmarked across devices.
+- Replaced the backend's `node:sqlite` calls with the `postgres` package using `DATABASE_URL`, TLS, `prepare: false`, and one connection per serverless instance.
+- Converted database access and route transactions to `async`/`await`. Box awards, code replacement, handoff, market actions, and crisis actions use transactions and conditional writes/row locks for concurrency safety.
+- Kept the existing API paths, cookie names, CSRF behavior, and response shapes, except the previously approved Postgres/source labels and the explicitly requested `/api/events` replacement.
+- `/api/events` returns a one-time JSON snapshot. The snapshot contains only Round 1 availability, the current box, box status/base price, and awarded team names; it does not contain codes, session tokens, CSRF tokens, or team IDs.
+- Replaced browser SSE with Supabase Realtime updates on `public.public_state`. The frontend receives the Supabase URL and publishable key at build time.
+- Added the Vercel catch-all API function and configured the `hnd1` region and `dist` output.
+- Added an opt-in, read-only-source migration script. It does not copy data unless invoked with `--confirm-private-data-transfer`; incomplete or unhashed session records are rejected, and the target must contain only schema-seeded data to prevent overwriting existing records.
+- `.gitignore` excludes `.env`, `*.db`, SQLite WAL/SHM files, `node_modules`, and `dist/`.
+- No UI styles or visual structure were changed for this migration.
 
 ## Verification
 
-- `npm test`: passed — handoff 18 assertions; traffic 18,601; Stage B 51; Stage C 25; Stage D 88; Stage E 13.
-- `npm run build`: passed using local API origin `http://127.0.0.1:8793`.
-- JavaScript syntax checks and `git diff --check`: passed.
-- Stage D uses temporary SQLite data and verifies closed-by-default Round 1, auth/role boundaries, team isolation, state persistence after restart, inactive rules, and disabled production crisis actions. Crisis flow tests use explicit, test-only dependency injection.
-- Public HTTPS, live provider TLS/cookies, separate-device behavior, durable provider disk/restart, backup/restore, and a full security audit remain unverified. The no-box frontend visual gate was not re-tested in a browser during this final review.
+- `npm test`: passed — Postgres adapter, handoff, traffic, Stage B, Stage C, Stage D, and Realtime client tests.
+- `npm run build`: passed. A Vercel-mode build confirmed `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are injected into the generated frontend configuration.
+- `node --check` passed for the backend, API handler, frontend client, build script, migration script, and test harness.
+- The route integration tests use PGlite with the project schema; no SQLite test database is used.
+- Live Supabase API connectivity, live Realtime delivery, Vercel deployment, public HTTPS/cookies, and browser end-to-end behavior remain unverified.
 
-## Changes still needed
+## Remaining work before release
 
-1. Obtain organizer-approved crisis-card source data specifying every card's exact name, choices, GC costs, and hidden scores; only then re-enable crisis configuration and publication.
-2. Ask organizers to resolve Card 20's “all five land types” wording against the shared township map.
-3. Confirm starting GC/inventory/resources, build costs, recipes, production amounts/timing, crisis effects, and scoring. Keep each inactive until confirmed.
-4. Configure production secrets and origins securely: `ECO_HOST_CODE`, `ECO_ALLOWED_ORIGINS`, `ECO_DB_PATH`, `NODE_ENV=production`, `PORT` from the host, and Netlify `ECO_ARENA_API_BASE_URL` over HTTPS.
-5. Before release, deploy to the selected providers and verify HTTPS, Secure/HttpOnly cookie behavior, CORS/CSRF, host and player flows, team isolation, persistent-disk restart, and backup/restore on public domains and separate devices.
-6. Re-run browser checks for no-box/locked/signed-out/error blurred previews and awarded/unlocked unblurred access. Profile representative devices if a frame-rate target is required.
-7. Perform a separate security review before production; current integration tests are not a full security audit.
+1. Add the environment variables below to Vercel and deploy.
+2. Verify a live API request, Supabase Realtime update, host/player sign-in, CSRF, Round 1 award/open, and the Round 2 handoff in a browser.
+3. Keep the migration script unused unless the owner explicitly decides to transfer existing SQLite records.
+4. Confirm organizer-approved recipes, resources, starting assets, production rules, crisis effects, and scoring before enabling any currently inactive game rules.
 
-## Change inventory
+## Vercel environment variables
 
-- Deployment: `package.json`, `netlify.toml`, `scripts/build-frontend.js`, `eco_arena_config.js`.
-- Backend/auth/API and integration tests: `server.js`, `eco_arena_backend.js`, `stageB-auth.test.js`, `stageC-backend.test.js`, `stage6-backend.test.js`, `stageE-deployment.test.js`.
-- Round 2/map/handoff/host controls: `eco_arena.html`, `eco_arena_host.html`, `eco_arena_auction.html`, `eco_arena_auction_host.html`, `round2-handoff.js`, `round2-handoff.test.js`, `eco_arena_engine.js`.
-- Traffic/performance: `eco_arena_traffic.js`, `eco_arena_traffic.test.js`.
-- Documentation/ignore rules: `.gitignore`, `PROGRESS.md`, `STAGE_16_ROUND2_TOWNSHIP.md`, this file. The removed untracked `eco_arena_crises.js` draft is not part of the pushed file set.
+- `DATABASE_URL` — Supabase Postgres connection string using the transaction pooler on port `6543`.
+- `SUPABASE_URL` — Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key; this is intentionally exposed in the frontend build.
+- `ECO_HOST_CODE` — private host passcode.
+- `ECO_ALLOWED_ORIGINS` — exact allowed browser origins, comma-separated if needed.
+- `ECO_ARENA_API_BASE_URL` — leave empty for same-origin Vercel hosting; set only when the API is on a separate origin.
 
-No SQLite databases, WAL/SHM files, temporary test data, credentials, or secrets belong in Git.
+`NODE_ENV` is supplied by Vercel. Do not put `DATABASE_URL` or `ECO_HOST_CODE` in browser configuration.
+
+## Relevant files
+
+- Backend and Vercel: `server.js`, `api/_lib/db.js`, `api/[...path].js`, `vercel.json`
+- Supabase and build: `supabase/schema.sql`, `scripts/build-frontend.js`, `scripts/migrate-sqlite-to-supabase.js`, `.env.example`
+- Realtime client: `eco_arena_backend.js`
+- Tests: `api-db.test.js`, `test-utils/async-postgres-db.js`, `stageB-auth.test.js`, `stageC-backend.test.js`, `stage6-backend.test.js`, `stageE-deployment.test.js`
+
+No database, WAL/SHM file, credentials, or private records belong in Git.

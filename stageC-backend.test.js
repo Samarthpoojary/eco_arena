@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createApp } = require("./server.js");
+const { createTestDatabase } = require("./test-utils/async-postgres-db.js");
 
 function readCookies(response) {
   const lines = typeof response.headers.getSetCookie === "function"
@@ -39,8 +40,8 @@ async function request(baseUrl, method, route, body, auth) {
 
 (async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-stagec-"));
-  const dbPath = path.join(tempDir, "stagec.db");
-  let app = createApp({ dbPath, hostCode: "HOST-STAGEC-77" });
+  const testDb = createTestDatabase();
+  let app = createApp({ db: testDb, closeDatabaseOnClose: false, hostCode: "HOST-STAGEC-77" });
   let passed = 0;
   const check = (condition, message) => {
     assert.ok(condition, message);
@@ -116,7 +117,7 @@ async function request(baseUrl, method, route, body, auth) {
 
     const fixtureBuildings = { "2,2": "h0" };
     const fixtureHistory = ["Fixture: built House Tier 1 on 2,2"];
-    app.db.prepare("UPDATE townships SET gc = ?, inventory_json = ?, buildings_json = ?, history_json = ? WHERE team_id = ?")
+    await app.db.prepare("UPDATE townships SET gc = ?, inventory_json = ?, buildings_json = ?, history_json = ? WHERE team_id = ?")
       .run(100, JSON.stringify({ Bamboo: 3 }), JSON.stringify(fixtureBuildings), JSON.stringify(fixtureHistory), "team-01");
     const forgedBuild = await request(baseUrl, "POST", "/api/round2/build", {
       teamId: "team-02",
@@ -173,7 +174,7 @@ async function request(baseUrl, method, route, body, auth) {
     );
 
     await app.close();
-    app = createApp({ dbPath, hostCode: "HOST-STAGEC-77" });
+    app = createApp({ db: testDb, closeDatabaseOnClose: false, hostCode: "HOST-STAGEC-77" });
     baseUrl = await startServer();
     const afterRestart = await request(baseUrl, "GET", "/api/round2/session", undefined, p1);
     check(
@@ -194,6 +195,7 @@ async function request(baseUrl, method, route, body, auth) {
     console.log("PASS", passed, "Stage C backend assertions");
   } finally {
     await app.close();
+    await testDb.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 })().catch((error) => {

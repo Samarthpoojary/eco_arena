@@ -5,8 +5,8 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
 const { createApp } = require("./server.js");
+const { createTestDatabase } = require("./test-utils/async-postgres-db.js");
 
 function parseSetCookies(res) {
   const raw = typeof res.headers.getSetCookie === "function"
@@ -67,10 +67,10 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     const cleanEnv = {
       ...process.env,
       ECO_HOST_CODE: "HOST-TEST-99",
-      NODE_ENV: "production"
+      NODE_ENV: "production",
+      DATABASE_URL: "postgres://127.0.0.1:6543/eco_arena_test"
     };
     delete cleanEnv.ECO_ALLOWED_ORIGINS;
-    delete cleanEnv.ECO_DB_PATH;
     let originFailure = false;
     try {
       execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
@@ -83,6 +83,7 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     check(originFailure, "production startup fails fast when ECO_ALLOWED_ORIGINS is unset");
 
     cleanEnv.ECO_ALLOWED_ORIGINS = "https://arena.example.com";
+    delete cleanEnv.DATABASE_URL;
     let dbFailure = false;
     try {
       execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
@@ -90,27 +91,15 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
         stdio: "pipe"
       });
     } catch (err) {
-      dbFailure = err.status === 1 && /ECO_DB_PATH/.test(String(err.stderr || ""));
+      dbFailure = err.status === 1 && /DATABASE_URL/.test(String(err.stderr || ""));
     }
-    check(dbFailure, "production startup fails fast when ECO_DB_PATH is unset");
-
-    cleanEnv.ECO_DB_PATH = "eco_arena.db";
-    let relativeDbFailure = false;
-    try {
-      execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
-        env: cleanEnv,
-        stdio: "pipe"
-      });
-    } catch (err) {
-      relativeDbFailure = err.status === 1 && /absolute path/.test(String(err.stderr || ""));
-    }
-    check(relativeDbFailure, "production startup rejects a relative database path");
+    check(dbFailure, "production startup fails fast when DATABASE_URL is unset");
   }
   {
     const previousNodeEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
     const productionApp = createApp({
-      dbPath: path.join(tmpDir, "production-api.db"),
+      db: createTestDatabase(),
       hostCode: "HOST-TEST-99",
       allowedOrigins: ["https://arena.example.com"]
     });
@@ -133,8 +122,7 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
   {
     const prevHostCode = process.env.ECO_HOST_CODE;
     delete process.env.ECO_HOST_CODE;
-    const noHostDb = path.join(tmpDir, "no-host.db");
-    const appNoHost = createApp({ dbPath: noHostDb });
+    const appNoHost = createApp({ db: createTestDatabase() });
     await new Promise((resolve) => appNoHost.server.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${appNoHost.server.address().port}`;
     try {
@@ -146,71 +134,9 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     }
   }
 
-  // 2. Existing pre-Stage-B database migration over HTTP
-  {
-    const migDbPath = path.join(tmpDir, "legacy.db");
-    const legacyDb = new DatabaseSync(migDbPath);
-    legacyDb.exec(`
-      CREATE TABLE round1_meta (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        revision INTEGER NOT NULL DEFAULT 0,
-        updated_at INTEGER,
-        next_team_number INTEGER NOT NULL DEFAULT 1,
-        team_target_count INTEGER NOT NULL DEFAULT 20,
-        current_box_id INTEGER
-      );
-      CREATE TABLE teams (
-        id TEXT PRIMARY KEY,
-        team_number INTEGER NOT NULL,
-        name TEXT NOT NULL DEFAULT '',
-        code TEXT NOT NULL DEFAULT ''
-      );
-      CREATE TABLE round1_boxes (
-        id INTEGER PRIMARY KEY,
-        status TEXT NOT NULL DEFAULT 'available',
-        base_price INTEGER,
-        team_id TEXT,
-        land TEXT,
-        factory TEXT,
-        resource TEXT,
-        sale_amount INTEGER,
-        currency TEXT,
-        awarded_at TEXT,
-        opened INTEGER NOT NULL DEFAULT 0,
-        opened_at TEXT
-      );
-      CREATE TABLE round1_history (seq INTEGER PRIMARY KEY AUTOINCREMENT, event_json TEXT NOT NULL);
-      CREATE TABLE sessions (token TEXT PRIMARY KEY, team_id TEXT NOT NULL, created_at INTEGER NOT NULL);
-      INSERT INTO round1_meta (id, revision, next_team_number, team_target_count) VALUES (1, 3, 2, 20);
-      INSERT INTO teams (id, team_number, name, code) VALUES ('team-01', 1, 'Legacy Eco', 'ECO-LEG234');
-      INSERT INTO round1_boxes (id, status) VALUES (1, 'available');
-      INSERT INTO sessions (token, team_id, created_at) VALUES ('legacy-plaintext-token', 'team-01', 1000);
-    `);
-    legacyDb.close();
-
-    const appMig = createApp({ dbPath: migDbPath, hostCode: "MIGRATE-HOST-77" });
-    await new Promise((resolve) => appMig.server.listen(0, "127.0.0.1", resolve));
-    const migUrl = `http://127.0.0.1:${appMig.server.address().port}`;
-    try {
-      const st = await req(migUrl, "GET", "/api/round1/state");
-      check(st.ok && st.data.round1Open === false && st.data.teams.length === 1, "migrated DB defaults round1Open=false and preserves teams");
-
-      const legacySess = await req(migUrl, "GET", "/api/auth/session", undefined, {
-        cookie: "eco_session=legacy-plaintext-token"
-      });
-      check(legacySess.ok && legacySess.data.authenticated === false, "legacy plaintext session token is rejected after migration");
-
-      const hostIn = await req(migUrl, "POST", "/api/host/signin", { code: "MIGRATE-HOST-77" });
-      check(hostIn.ok && hostIn.data.role === "host", "host sign-in works on migrated DB");
-    } finally {
-      await appMig.close();
-    }
-  }
-
-  // 3. Full HTTP integration tests against a fresh temporary SQLite DB
-  const dbPath = path.join(tmpDir, "test.db");
+  // 2. Full HTTP integration tests against an isolated async test database
   const app = createApp({
-    dbPath,
+    db: createTestDatabase(),
     hostCode: "HOST-TEST-99",
     allowedOrigins: ["https://arena.example.com"]
   });

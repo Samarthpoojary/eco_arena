@@ -1,13 +1,14 @@
 /*
  * ECO ARENA — Backend Client & Round 2 Provider
- * Connects all Round 1, Round 2, and Host pages to the persistent SQLite backend
- * with real-time Server-Sent Events (SSE) synchronization.
+ * Connects all Round 1, Round 2, and Host pages to the Postgres backend
+ * with Supabase Realtime synchronization.
  */
 (function (root) {
   "use strict";
 
   var cachedCsrfToken = "";
   var cachedSession = null;
+  var realtimeClient = null;
 
   function readCookie(name) {
     try {
@@ -78,39 +79,52 @@
   }
 
   function subscribeEvents(onSync, onStatus) {
-    if (!isAvailable() || typeof root.EventSource !== "function") {
+    var config = root.ECOArenaConfig || {};
+    if (
+      !isAvailable() ||
+      !config.supabaseUrl ||
+      !config.supabasePublishableKey ||
+      !root.supabase ||
+      typeof root.supabase.createClient !== "function"
+    ) {
+      if (onStatus) onStatus("disconnected");
       return function () {};
     }
-    var es = null;
-    var closed = false;
-    var retryTimer = null;
-
-    function connect() {
-      if (closed) return;
-      es = new root.EventSource(apiUrl("/api/events"), { withCredentials: true });
-      es.addEventListener("open", function () {
-        if (onStatus) onStatus("connected");
-      });
-      es.addEventListener("sync", function (ev) {
-        var payload = {};
-        try { payload = JSON.parse(ev.data || "{}"); } catch (_) {}
-        if (onStatus) onStatus("connected");
-        if (onSync) onSync(payload);
-      });
-      es.addEventListener("error", function () {
-        if (onStatus) onStatus("reconnecting");
-        if (es && es.readyState === 2 && !closed) {
-          clearTimeout(retryTimer);
-          retryTimer = setTimeout(connect, 1500);
+    if (!realtimeClient) {
+      realtimeClient = root.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
         }
       });
     }
-
-    connect();
+    var closed = false;
+    var channel = realtimeClient
+      .channel("eco-arena-public-state")
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "public_state"
+      }, function () {
+        if (closed) return;
+        if (onStatus) onStatus("connected");
+        if (onSync) onSync({ type: "round1" });
+      })
+      .subscribe(function (status) {
+        if (closed || !onStatus) return;
+        if (status === "SUBSCRIBED") onStatus("connected");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          onStatus("reconnecting");
+        }
+      });
     return function () {
       closed = true;
-      clearTimeout(retryTimer);
-      if (es) es.close();
+      realtimeClient.removeChannel(channel).catch(function (error) {
+        if (root.console && typeof root.console.error === "function") {
+          root.console.error("Could not unsubscribe from Supabase Realtime:", error);
+        }
+      });
     };
   }
 
@@ -258,7 +272,7 @@
   // Register the authenticated Round 2 provider before the map requests its session.
   if (isAvailable() && root.ECOArenaRound2Handoff && typeof root.ECOArenaRound2Handoff.setProvider === "function") {
     root.ECOArenaRound2Handoff.setProvider({
-      source: "backend-sqlite",
+      source: "backend-postgres",
       getCurrentTeam: function () {
         return fetchRound2Session().then(function (s) { return s.team || null; });
       },

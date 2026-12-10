@@ -9,6 +9,7 @@
 *.sqlite3-wal
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 *.p12
@@ -16,3 +17,4 @@
 /dist/
 /node_modules/
 /.netlify/
+.vercel

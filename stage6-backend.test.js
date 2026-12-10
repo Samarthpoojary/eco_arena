@@ -2,11 +2,11 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const Engine = require("./eco_arena_engine.js");
 const { createApp } = require("./server.js");
+const { createTestDatabase } = require("./test-utils/async-postgres-db.js");
 
 const TEST_CRISIS_CATALOG = [
   {
@@ -37,56 +37,6 @@ function getSetCookies(response) {
   }
   const cookie = response.headers.get("set-cookie");
   return cookie ? [cookie] : [];
-}
-
-function listenForSseEvent(baseUrl, eventType) {
-  let resolveConnected;
-  let rejectConnected;
-  let resolveEvent;
-  let rejectEvent;
-  let connectedSeen = false;
-  let eventSeen = false;
-  let request;
-  let settled = false;
-  const connected = new Promise((resolve, reject) => {
-    resolveConnected = resolve;
-    rejectConnected = reject;
-  });
-  const received = new Promise((resolve, reject) => {
-    resolveEvent = resolve;
-    rejectEvent = reject;
-  });
-  const timer = setTimeout(() => finish(new Error("SSE timeout waiting for " + eventType)), 4000);
-
-  function finish(error) {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timer);
-    if (request) request.destroy();
-    if (error) {
-      if (!connectedSeen) rejectConnected(error);
-      if (!eventSeen) rejectEvent(error);
-    }
-  }
-
-  request = http.get(baseUrl + "/api/events", (response) => {
-    response.on("data", (chunk) => {
-      const data = chunk.toString("utf8");
-      if (!connectedSeen && data.includes('"type":"connected"')) {
-        connectedSeen = true;
-        resolveConnected();
-      }
-      if (!eventSeen && data.includes('"type":"' + eventType + '"')) {
-        eventSeen = true;
-        resolveEvent();
-      }
-      if (connectedSeen && eventSeen) finish();
-    });
-  });
-  request.on("error", (error) => {
-    if (!settled) finish(error);
-  });
-  return { connected, received };
 }
 
 class ApiClient {
@@ -151,7 +101,7 @@ class ApiClient {
 
 (async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "eco-stage-d-"));
-  const dbPath = path.join(tempDir, "stage-d.db");
+  const testDb = createTestDatabase();
   let app = null;
   let baseUrl = "";
   let passed = 0;
@@ -167,7 +117,7 @@ class ApiClient {
   }
 
   try {
-    app = createApp({ dbPath, hostCode: "HOST-STAGED-77", crisisCatalog: TEST_CRISIS_CATALOG });
+    app = createApp({ db: testDb, closeDatabaseOnClose: false, hostCode: "HOST-STAGED-77", crisisCatalog: TEST_CRISIS_CATALOG });
     await startServer();
 
     const host = new ApiClient(baseUrl);
@@ -218,11 +168,20 @@ class ApiClient {
     });
     check(crossOrigin.status === 403, "cross-origin host mutation is rejected");
 
-    const sseMutation = listenForSseEvent(baseUrl, "round1");
-    await sseMutation.connected;
+    const initialPublicState = await host.request("GET", "/api/events");
+    check(
+      initialPublicState.ok && initialPublicState.data.snapshot.round1Open === false &&
+      initialPublicState.data.snapshot.boxes.length === 30,
+      "events endpoint returns the current public state as a one-time JSON snapshot"
+    );
     const firstTeam = await host.request("POST", "/api/round1/teams");
-    await sseMutation.received;
-    check(firstTeam.ok && firstTeam.data.teams.some((team) => team.id === "team-01"), "host can create a team and the Round 1 SSE event is broadcast");
+    const publicStateAfterTeam = await host.request("GET", "/api/events");
+    check(
+      firstTeam.ok && firstTeam.data.teams.some((team) => team.id === "team-01") &&
+      publicStateAfterTeam.data.updatedAt >= initialPublicState.data.updatedAt &&
+      !JSON.stringify(publicStateAfterTeam.data.snapshot).includes("ECO-"),
+      "host can create a team without exposing codes in the public snapshot"
+    );
 
     const secondTeam = await host.request("POST", "/api/round1/teams");
     check(secondTeam.ok && secondTeam.data.teams.some((team) => team.id === "team-02"), "host can create a second team");
@@ -443,7 +402,7 @@ class ApiClient {
       })).status === 409,
       "host cannot change costs or scores after publishing a crisis"
     );
-    app.db.prepare("UPDATE townships SET gc = ? WHERE team_id = ?").run(15, "team-01");
+    await app.db.prepare("UPDATE townships SET gc = ? WHERE team_id = ?").run(15, "team-01");
     const chosenWater = await alpha.request("POST", "/api/round2/crisis/choose", {
       instanceId: publishedWater.data.instanceId,
       optionId: editedOptions[0].id,
@@ -525,7 +484,7 @@ class ApiClient {
       buildings: { "2,3": "h0" },
       history: ["test fixture: persisted-state round trip"]
     };
-    app.db.prepare(
+    await app.db.prepare(
       "UPDATE townships SET gc = ?, inventory_json = ?, buildings_json = ?, history_json = ?, updated_at = ? WHERE team_id = ?"
     ).run(
       fixture.gc,
@@ -542,7 +501,7 @@ class ApiClient {
       JSON.stringify(seededAlpha.data.saved.inventory) === JSON.stringify(fixture.inventory) &&
       JSON.stringify(seededAlpha.data.saved.buildings) === JSON.stringify(fixture.buildings) &&
       JSON.stringify(seededAlpha.data.saved.history) === JSON.stringify(fixture.history),
-      "Round 2 API hydrates all fixture state fields from SQLite"
+      "Round 2 API hydrates all fixture state fields from the database"
     );
 
     const betaForgedReset = await beta.request("POST", "/api/round2/reset", { teamId: "team-01" });
@@ -563,7 +522,7 @@ class ApiClient {
     );
 
     await app.close();
-    app = createApp({ dbPath, hostCode: "HOST-STAGED-77", crisisCatalog: TEST_CRISIS_CATALOG });
+    app = createApp({ db: testDb, closeDatabaseOnClose: false, hostCode: "HOST-STAGED-77", crisisCatalog: TEST_CRISIS_CATALOG });
     await startServer();
     for (const client of [host, alpha, beta, gamma, blockedPlayer]) client.baseUrl = baseUrl;
 
@@ -601,7 +560,7 @@ class ApiClient {
     );
 
     await app.close();
-    app = createApp({ dbPath, hostCode: "HOST-STAGED-77" });
+    app = createApp({ db: testDb, closeDatabaseOnClose: false, hostCode: "HOST-STAGED-77" });
     await startServer();
     for (const client of [host, alpha, beta, gamma, blockedPlayer]) client.baseUrl = baseUrl;
 
@@ -639,6 +598,7 @@ class ApiClient {
     console.log("PASS", passed, "Stage D backend integration assertions");
   } finally {
     if (app) await app.close();
+    await testDb.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 })().catch((error) => {

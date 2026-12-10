@@ -8,7 +8,7 @@
   <title>ECO ARENA - Round 1 player page</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -269,23 +269,198 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
+    :root {
+      --bg: #121614;
+      --surface: #1A1F1C;
+      --border: #2A322D;
+      --cream: #EEEDE2;
+      --text: #C9CCC2;
+      --muted: #8C9389;
+      --gold: #D4B45A;
+      --maroon: #6B2335;
+      --green: #23683A;
+      --navy: #2F4F7A;
+      --charcoal: #2B2F33;
+      --danger: #E07070;
+      --teal: #5FB3C9;
+      --ink: var(--bg);
+      --forest: var(--surface);
+      --panel: #202722;
+      --line: var(--border);
+      --leaf: var(--teal);
+      --brass: var(--gold);
+      color-scheme: dark;
+      font-family: "Instrument Sans", Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body { background: var(--bg); color: var(--text); font-family: "Instrument Sans", Inter, sans-serif; }
+    h1, h2, h3 { font-family: "Cormorant Garamond", Georgia, serif; color: var(--cream); }
+    h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: 0; }
+    .shell { max-width: 1160px; padding: 0 clamp(18px, 4vw, 48px) 48px; }
+    .masthead { align-items: center; padding: 20px 0; border-color: var(--border); }
+    .brand { gap: 0; }
+    .brand-mark { display: none; }
+    .brand-name { color: var(--cream); font-size: 15px; letter-spacing: .12em; }
+    .brand-subtitle { margin-top: 2px; font-size: 12px; }
+    .prototype-label { max-width: none; padding: 0; background: transparent; border: 0; text-align: right; }
+    .prototype-label strong { display: none; }
+    .prototype-label span { color: var(--muted); }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(390px, .95fr); align-items: center; gap: clamp(30px, 6vw, 76px); padding: clamp(42px, 7vw, 84px) 0 42px; }
+    .hero-copy { min-width: 0; }
+    .hero-title { margin: 0; color: var(--cream); font: 500 clamp(64px, 9vw, 120px)/.74 "Cormorant Garamond", Georgia, serif; letter-spacing: -.055em; }
+    .hero-title span { display: block; margin-left: .35em; }
+    .hero-tagline { max-width: 510px; margin: 25px 0 12px; color: var(--gold); font: italic 600 clamp(21px, 2.5vw, 30px)/1.15 "Cormorant Garamond", Georgia, serif; }
+    .hero-help { max-width: 470px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .hero-cards { position: relative; display: flex; justify-content: center; align-items: center; min-height: 300px; padding: 18px 0; isolation: isolate; }
+    .hero-card { position: relative; display: flex; flex: 0 1 190px; flex-direction: column; justify-content: space-between; min-height: 250px; margin-left: -28px; padding: 21px 18px; border: 1px solid rgba(238,237,226,.65); border-radius: 12px; outline: 1px solid rgba(238,237,226,.72); outline-offset: -6px; color: var(--cream); box-shadow: 0 16px 34px rgba(0,0,0,.32); transition: transform .3s ease, box-shadow .3s ease; }
+    .hero-card:first-child { margin-left: 0; transform: rotate(-8deg) translateY(3px); }
+    .hero-card:nth-child(2) { z-index: 2; transform: rotate(0) translateY(-7px); }
+    .hero-card:last-child { transform: rotate(8deg) translateY(3px); }
+    .hero-card:hover, .hero-card:focus-within { z-index: 5; transform: translateY(-12px) rotate(0); box-shadow: 0 22px 40px rgba(0,0,0,.42); }
+    .hero-card.maroon { background: var(--maroon); }
+    .hero-card.green { background: var(--green); }
+    .hero-card.navy { background: var(--navy); }
+    .card-label, .playing-label { color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .hero-card-copy { margin: auto 0; font: 600 18px/1.3 "Cormorant Garamond", Georgia, serif; }
+    .hero-card-copy strong { display: block; margin: 6px 0; font-size: 27px; }
+    .hero-card-suit { align-self: flex-end; color: var(--cream); font: 600 30px "Cormorant Garamond", Georgia, serif; }
+    .deployment-row { display: flex; justify-content: flex-end; min-height: 20px; margin-top: -6px; }
+    .status-line { margin: 8px 0 12px; min-height: 20px; }
+    .availability-notice { margin: 0 0 28px; padding: 16px 18px; border: 1px solid rgba(224,112,112,.25); border-left: 3px solid var(--danger); border-radius: 0 10px 10px 0; background: rgba(107,35,53,.28); color: var(--text); }
+    .availability-notice strong { color: var(--danger); }
+    .board-path { display: flex; gap: 10px; margin: 0 0 30px; padding: 8px 2px 14px; overflow-x: auto; scrollbar-color: var(--gold) var(--surface); scrollbar-width: thin; scroll-snap-type: x proximity; }
+    .board-tile { flex: 0 0 132px; min-height: 92px; padding: 14px 13px 12px; border: 1px solid var(--border); border-top: 6px solid var(--tile-color); border-radius: 10px; background: var(--surface); scroll-snap-align: start; transition: transform .2s ease, border-color .2s ease; }
+    .board-tile:hover { transform: translateY(-4px); border-color: var(--tile-color); }
+    .board-tile h3 { margin: 0 0 5px; font-size: 18px; line-height: 1; }
+    .board-tile p { margin: 0; color: var(--muted); font-size: 11px; }
+    .login-panel { max-width: 760px; margin: 0 auto 30px; padding: clamp(22px, 4vw, 38px); border-color: var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,.16); }
+    .panel-note { color: var(--muted); }
+    .field label, .field-label { color: var(--muted); }
+    input, select { border-color: var(--border); border-radius: 10px; background: var(--bg); color: var(--cream); }
+    input { font-family: "JetBrains Mono", monospace; }
+    input[type="search"], .team-search-input { font: 500 15px "Instrument Sans", Inter, sans-serif; }
+    .team-search-icon { color: var(--gold); }
+    input.team-search-input { border-radius: 10px; }
+    input.team-search-input:focus, input.sale-search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,180,90,.18); }
+    .team-results, .sale-dropdown { border-color: var(--border); border-radius: 10px; background: var(--surface); }
+    .team-option, .sale-option { font-family: "Instrument Sans", Inter, sans-serif; }
+    .team-option[aria-selected="true"] { border-color: var(--gold); background: rgba(212,180,90,.12); color: var(--gold); }
+    .team-option mark, .sale-option mark { background: rgba(212,180,90,.28); color: var(--cream); }
+    .team-selection-note { color: var(--gold); }
+    .button { min-height: 46px; border-color: var(--gold); border-radius: 10px; background: var(--gold); color: #171711; transition: transform .18s ease, background .18s ease, opacity .18s ease; }
+    .button:hover:not(:disabled) { transform: translateY(-1px); background: #e2c36e; }
+    .button.secondary { border-color: var(--border); background: transparent; color: var(--text); }
+    .button.gold { border-color: var(--gold); background: var(--gold); color: #171711; }
+    .button-row { gap: 10px; }
+    .notice.physical-alert { border-color: rgba(212,180,90,.38); background: rgba(212,180,90,.1); color: var(--text); }
+    .notice-icon { color: var(--gold); }
+    .notice-title, .notice-text { color: var(--cream); }
+    .docket, .panel { border-color: var(--border); border-radius: 12px; background: var(--surface); }
+    .docket { border-left-color: var(--gold); box-shadow: 0 8px 22px rgba(0,0,0,.14); }
+    .package-number, .award-price { color: var(--gold); }
+    .package-status { color: var(--teal); }
+    .package-status[data-status="unsold"] { color: var(--gold); }
+    .package-status[data-status="sold"] { color: var(--teal); }
+    .content-item, .inventory li { border-color: var(--border); }
+    .round-two { border-color: var(--border); border-radius: 10px; }
+    .round-two h3 { color: var(--teal); }
+    .event-section { margin: 42px 0 0; }
+    .event-section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .event-section-head h2 { margin: 0 0 4px; }
+    .event-section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .carousel-controls { display: flex; gap: 8px; }
+    .carousel-arrow { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--cream); font-size: 22px; transition: border-color .18s ease, color .18s ease; }
+    .carousel-arrow:hover { border-color: var(--gold); color: var(--gold); }
+    .event-carousel { display: flex; gap: 16px; overflow-x: auto; padding: 8px 3px 18px; scroll-snap-type: x mandatory; scrollbar-color: var(--gold) var(--surface); scrollbar-width: thin; perspective: 1000px; }
+    .event-card { flex: 0 0 180px; height: 260px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: inherit; text-align: left; scroll-snap-align: start; cursor: pointer; perspective: 1000px; }
+    .event-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    .event-card-inner { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; transform-style: preserve-3d; transition: transform .6s ease; }
+    .event-card:hover .event-card-inner, .event-card:focus-visible .event-card-inner, .event-card.is-flipped .event-card-inner { transform: rotateY(180deg); }
+    .event-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 22px 16px; overflow: hidden; border: 1px solid rgba(238,237,226,.65); border-radius: inherit; outline: 1px solid rgba(238,237,226,.45); outline-offset: -6px; backface-visibility: hidden; box-shadow: 0 12px 26px rgba(0,0,0,.24); }
+    .event-front { color: var(--cream); }
+    .event-front.gold-card { background: #79642f; }
+    .event-front.green-card { background: var(--green); }
+    .event-front.charcoal-card { background: var(--charcoal); }
+    .event-front.navy-card { background: var(--navy); }
+    .event-front.maroon-card { background: var(--maroon); }
+    .event-suit { color: var(--cream); font: 600 52px "Cormorant Garamond", Georgia, serif; }
+    .event-title { margin: 0; color: var(--cream); font: 600 26px/1 "Cormorant Garamond", Georgia, serif; text-align: center; }
+    .event-back { justify-content: center; gap: 18px; transform: rotateY(180deg); background: var(--cream); color: var(--bg); text-align: center; }
+    .event-flavor { margin: 0; font: italic 600 20px/1.25 "Cormorant Garamond", Georgia, serif; }
+    .event-display-only { margin: 0; color: #5a625b; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .footer-note { margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .contact-row { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .contact-row strong { color: var(--cream); font-weight: 600; }
+    @media (max-width: 780px) {
+      .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 48px; }
+      .hero-title { font-size: clamp(64px, 15vw, 96px); }
+      .hero-cards { min-height: 270px; }
+      .hero-card { flex-basis: min(30vw, 190px); min-height: 230px; padding: 18px 13px; }
+      .page-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .shell { padding-inline: 16px; }
+      .masthead { padding-block: 16px; }
+      .hero { padding-block: 38px 28px; }
+      .hero-cards { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 4px 0 12px; }
+      .hero-card, .hero-card:first-child, .hero-card:nth-child(2), .hero-card:last-child { width: 100%; min-height: 148px; margin: 0; transform: none; }
+      .hero-card:hover, .hero-card:focus-within { transform: translateY(-4px); }
+      .hero-card-copy { margin: 14px 0; font-size: 17px; }
+      .hero-card-copy strong { display: inline; margin-left: 5px; font-size: 24px; }
+      .board-tile { flex-basis: 118px; }
+      .event-section-head { align-items: center; }
+      .event-card { flex-basis: 168px; height: 242px; }
+      .team-strip { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-card, .board-tile, .button, .event-card-inner { transition: none !important; }
+      .hero-card:hover, .hero-card:focus-within, .board-tile:hover, .button:hover:not(:disabled) { transform: none; }
+      .event-card:hover .event-card-inner, .event-card:focus-visible .event-card-inner, .event-card.is-flipped .event-card-inner { transform: none; }
+      .event-back { display: none; }
+    }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header>
+    <header class="topbar">
       <div class="masthead">
-        <div>
-          <div class="brand">
-            <span class="brand-mark" aria-hidden="true">E</span>
-            <div>
-              <p class="brand-name">ECO ARENA</p>
-              <p class="brand-subtitle">Round 1 player page</p>
-            </div>
+        <div class="brand">
+          <div>
+            <p class="brand-name">ECO ARENA</p>
+            <p class="brand-subtitle">Round 1 player page</p>
           </div>
-          <h1>Welcome to the auction</h1>
-          <p class="intro">Search for your team, select its name, then enter the host-issued code to see the package currently on display and any box awarded to your team.</p>
         </div>
+        <span class="event-date">IEEE Week 2026</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title" class="hero-title">ECO<span>ARENA</span></h1>
+          <p class="hero-tagline">Claim the land. Think beyond. Create the impossible.</p>
+          <p class="hero-help">Find your team and sign in with the private code issued by the host. Physical bidding takes place at the event.</p>
+        </div>
+        <div class="hero-cards" aria-label="Event information">
+          <article class="hero-card maroon">
+            <span class="card-label">When &amp; where</span>
+            <p class="hero-card-copy">10/12/2026<br>2 PM–5 PM<br>ECE Seminar Hall<br>PJA Block</p>
+            <span class="hero-card-suit" aria-hidden="true">♠</span>
+          </article>
+          <article class="hero-card green">
+            <span class="card-label">Prize pool</span>
+            <p class="hero-card-copy">A greener game.<strong>2000 Rs</strong></p>
+            <span class="hero-card-suit" aria-hidden="true">♥</span>
+          </article>
+          <article class="hero-card navy">
+            <span class="card-label">Registration</span>
+            <p class="hero-card-copy">IEEE members 70 Rs<br>Non-IEEE 100 Rs<br>Team of 2–3</p>
+            <span class="hero-card-suit" aria-hidden="true">♦</span>
+          </article>
+        </div>
+      </section>
+      <div class="deployment-row">
         <div class="prototype-label" id="deployment-notice">
           <strong id="deployment-notice-title">Checking backend connection</strong>
           <span id="deployment-notice-copy">Round 1 access and team state are controlled by the ECO ARENA backend.</span>
@@ -293,9 +468,16 @@
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
       <p class="availability-notice" role="status"><strong>Checking Round 1 availability.</strong> Player sign-in stays disabled until the backend confirms that the host opened Round 1.</p>
-    </header>
-
-    <main>
+      <nav class="board-path" aria-label="ECO ARENA board path">
+        <article class="board-tile" style="--tile-color:var(--gold)"><h3>Start</h3><p>Claim the land</p></article>
+        <article class="board-tile" style="--tile-color:#5B91C7"><h3>Water Works</h3><p>Source</p></article>
+        <article class="board-tile" style="--tile-color:#68A66D"><h3>Farmland</h3><p>Resource</p></article>
+        <article class="board-tile" style="--tile-color:#D98273"><h3>Event Card</h3><p>Draw one</p></article>
+        <article class="board-tile" style="--tile-color:#9A79B7"><h3>Factory</h3><p>Produce</p></article>
+        <article class="board-tile" style="--tile-color:var(--gold)"><h3>Auction House</h3><p>In person</p></article>
+        <article class="board-tile" style="--tile-color:#68A66D"><h3>Market</h3><p>Trade</p></article>
+        <article class="board-tile" style="--tile-color:var(--teal)"><h3>Township</h3><p>Build houses</p></article>
+      </nav>
       <section id="login-panel" class="panel login-panel" aria-labelledby="login-heading">
         <h2 id="login-heading">Choose your team and sign in</h2>
         <p class="panel-note">Select your team and enter its host-issued sign-in code. Keep the code private.</p>
@@ -355,6 +537,33 @@
         </div>
       </section>
       <p class="footer-note">Round 1 box contents do not add rules for production, scoring, capacity, or growth. House population ranges are display information only. Round 2 opens from this page once your awarded box is opened; it adds no rules for production, scoring or growth.</p>
+      <section class="event-section" aria-labelledby="event-cards-heading">
+        <div class="event-section-head">
+          <div><h2 id="event-cards-heading">Event cards</h2><p>Hover, focus or tap a card to flip it</p></div>
+          <div class="carousel-controls">
+            <button class="carousel-arrow" type="button" data-carousel-direction="-1" aria-label="Scroll event cards left">‹</button>
+            <button class="carousel-arrow" type="button" data-carousel-direction="1" aria-label="Scroll event cards right">›</button>
+          </div>
+        </div>
+        <div class="event-carousel" data-event-carousel aria-label="Display-only event card examples">
+          <button type="button" class="event-card" aria-label="Bumper Harvest, happy card. Tap to flip.">
+            <span class="event-card-inner"><span class="event-face event-front gold-card"><span class="playing-label">Happy card</span><span class="event-suit">♥</span><span class="event-title">Bumper Harvest</span></span><span class="event-face event-back"><span class="event-flavor">“A good season begins with shared care.”</span><span class="event-display-only">Display only</span></span></span>
+          </button>
+          <button type="button" class="event-card" aria-label="Green Grant, good card. Tap to flip.">
+            <span class="event-card-inner"><span class="event-face event-front green-card"><span class="playing-label">Good card</span><span class="event-suit">♦</span><span class="event-title">Green Grant</span></span><span class="event-face event-back"><span class="event-flavor">“Small choices can grow into lasting change.”</span><span class="event-display-only">Display only</span></span></span>
+          </button>
+          <button type="button" class="event-card" aria-label="Hold Your Cards, poker face. Tap to flip.">
+            <span class="event-card-inner"><span class="event-face event-front charcoal-card"><span class="playing-label">Poker face</span><span class="event-suit">♠</span><span class="event-title">Hold Your Cards</span></span><span class="event-face event-back"><span class="event-flavor">“Patience is part of every good plan.”</span><span class="event-display-only">Display only</span></span></span>
+          </button>
+          <button type="button" class="event-card" aria-label="Dry Spell, sad card. Tap to flip.">
+            <span class="event-card-inner"><span class="event-face event-front navy-card"><span class="playing-label">Sad card</span><span class="event-suit">♣</span><span class="event-title">Dry Spell</span></span><span class="event-face event-back"><span class="event-flavor">“A town is strongest when it plans together.”</span><span class="event-display-only">Display only</span></span></span>
+          </button>
+          <button type="button" class="event-card" aria-label="Flood Warning, tragic card. Tap to flip.">
+            <span class="event-card-inner"><span class="event-face event-front maroon-card"><span class="playing-label">Tragic card</span><span class="event-suit">♠</span><span class="event-title">Flood Warning</span></span><span class="event-face event-back"><span class="event-flavor">“Prepare with care; protect what matters.”</span><span class="event-display-only">Display only</span></span></span>
+          </button>
+        </div>
+      </section>
+      <div class="contact-row"><span><strong>Event contacts</strong></span><span>Organizer names and phone numbers to be added.</span></div>
     </main>
   </div>
 
@@ -363,6 +572,23 @@
   <script src="eco_arena_engine.js"></script>
   <script src="eco_arena_config.js"></script>
   <script src="eco_arena_backend.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var carousel = document.querySelector("[data-event-carousel]");
+      if (!carousel) return;
+      document.querySelectorAll("[data-carousel-direction]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var direction = Number(button.getAttribute("data-carousel-direction"));
+          carousel.scrollBy({ left: direction * carousel.clientWidth * 0.8, behavior: "smooth" });
+        });
+      });
+      carousel.addEventListener("click", function (event) {
+        var card = event.target.closest(".event-card");
+        if (card) card.classList.toggle("is-flipped");
+      });
+    })();
+  </script>
   <script>
     (function () {
       "use strict";
