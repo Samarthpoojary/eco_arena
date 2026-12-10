@@ -86,7 +86,6 @@ async function initDatabase(crisisCatalog = [], database = defaultDb) {
   await database.get("SELECT 1 AS connected");
   const meta = await database.get("SELECT id FROM round1_meta WHERE id = 1");
   if (!meta) throw new Error("Supabase schema is missing round1_meta id 1; apply supabase/schema.sql first.");
-  await persistPublicState(database);
 
   if (crisisCatalog.length > 0) {
     await database.transaction(async () => {

@@ -1058,21 +1058,11 @@ body.round1-player .footer-note {
   color: var(--muted);
 }
 
-body.round1-host .status-pill.opened {
-  animation: round1-pill-pop 420ms cubic-bezier(.2, 1.4, .4, 1) both;
-}
-
 body.round1-host .status-pill.opened::after {
   width: 12px;
   height: 12px;
   background: var(--acid);
   content: "";
-  animation: round1-status-spark 650ms ease-out both;
-}
-
-body.round1-player .team-results:not([hidden]) .team-option,
-body.round1-host .sale-dropdown:not([hidden]) .sale-option {
-  animation: round1-option-in 240ms ease-out both;
 }
 
 body.round1-player #login-panel.fx-error {
@@ -2254,4 +2244,10 @@ body.round1-host .sale-form .sale-chip {
     background-position: 0 0;
     color: var(--emerald-dark);
   }
+}
+
+/* EVENT SAFE MODE: grain overlay off for smoother rendering. Delete this rule to restore it. */
+body.round1-player::after,
+body.round1-host::after {
+  display: none;
 }

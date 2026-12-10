@@ -1,6 +1,10 @@
 (function () {
   "use strict";
 
+  // EVENT SAFE MODE: set to true to turn the Round 1 animations back on.
+  var FX_ENABLED = false;
+  if (!FX_ENABLED) return;
+
   var player = document.body.classList.contains("round1-player");
   var host = document.body.classList.contains("round1-host");
   var shell = document.querySelector(".shell");

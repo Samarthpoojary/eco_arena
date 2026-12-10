@@ -884,6 +884,8 @@
       function renderDocket() {
         var item = packages[selectedBoxId - 1];
         var box = getBoxState(selectedBoxId);
+        var editingBasePrice = document.activeElement === basePrice;
+        var basePriceDraft = editingBasePrice ? basePrice.value : "";
         var isCurrent = state.currentBoxId === selectedBoxId;
         var label = isCurrent ? "Current package" : "Selected package";
         var price = box.basePrice === null ? "Not set" : amountText(box.basePrice) + " GC";
@@ -909,7 +911,7 @@
           (state.currentBoxId !== null &&
             state.currentBoxId !== selectedBoxId &&
             getBoxState(state.currentBoxId).status === "shown");
-        basePrice.value = box.basePrice === null ? "" : String(box.basePrice);
+        basePrice.value = editingBasePrice ? basePriceDraft : (box.basePrice === null ? "" : String(box.basePrice));
 
         var currentBox = state.currentBoxId === null ? null : getBoxState(state.currentBoxId);
         var currentPackage = state.currentBoxId === null ? null : packages[state.currentBoxId - 1];
@@ -936,6 +938,25 @@
           escapeHtml(text.slice(idx + query.length));
       }
 
+      function replaceRosterContents(markup) {
+        var activeInput = document.activeElement;
+        var editingTeamName = activeInput && activeInput.matches(".team-name-form input") ? activeInput : null;
+        var editingTeamNameId = editingTeamName ? editingTeamName.id : "";
+        var teamNameDraft = editingTeamName ? editingTeamName.value : "";
+        var selectionStart = editingTeamName ? editingTeamName.selectionStart : null;
+        var selectionEnd = editingTeamName ? editingTeamName.selectionEnd : null;
+        var teamRoster = document.getElementById("team-roster");
+        teamRoster.innerHTML = markup;
+        if (!editingTeamNameId) return;
+        var replacement = document.getElementById(editingTeamNameId);
+        if (!replacement) return;
+        replacement.value = teamNameDraft;
+        replacement.focus({ preventScroll: true });
+        if (selectionStart !== null && selectionEnd !== null) {
+          replacement.setSelectionRange(selectionStart, selectionEnd);
+        }
+      }
+
       function renderRoster() {
         var configured = state.teams.filter(function (team) {
           return team.name.trim();
@@ -946,11 +967,13 @@
           : null;
 
         var target = state.teamTargetCount || 20;
+        var editingTarget = document.activeElement === teamTargetInput;
+        var targetDraft = editingTarget ? teamTargetInput.value : "";
         var pct = Math.min(100, Math.round((configured.length / Math.max(1, target)) * 100));
         teamCount.textContent = configured.length + " teams in roster";
         rosterProgressText.textContent = configured.length + " / " + target + " target";
         rosterProgressFill.style.width = pct + "%";
-        teamTargetInput.value = String(target);
+        teamTargetInput.value = editingTarget ? targetDraft : String(target);
         addTeamButton.disabled = !!draft;
 
         var query = (rosterFilterSearch ? rosterFilterSearch.value : "").trim().toLocaleLowerCase();
@@ -967,17 +990,17 @@
         });
 
         if (!state.teams.length) {
-          document.getElementById("team-roster").innerHTML =
-            '<p class="empty-state">No teams added yet. Add a team to begin setting up player access.</p>';
+          replaceRosterContents(
+            '<p class="empty-state">No teams added yet. Add a team to begin setting up player access.</p>'
+          );
           return;
         }
         if (!visibleTeams.length) {
-          document.getElementById("team-roster").innerHTML =
-            '<p class="empty-state">No teams match the current filter.</p>';
+          replaceRosterContents('<p class="empty-state">No teams match the current filter.</p>');
           return;
         }
 
-        document.getElementById("team-roster").innerHTML = visibleTeams.map(function (team) {
+        replaceRosterContents(visibleTeams.map(function (team) {
           var number = String(teamNumber(team)).padStart(2, "0");
           var award = api.findAwardForTeam(state, team.id);
           var pillHtml = "";
@@ -1012,7 +1035,7 @@
               : '<span class="team-placeholder">No code issued</span>') +
             pillHtml +
             "</div></div></div>";
-        }).join("");
+        }).join(""));
       }
 
       function teamEligibility(team) {
