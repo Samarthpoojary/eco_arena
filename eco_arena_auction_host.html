@@ -7,7 +7,7 @@
   <title>ECO ARENA - Round 1 host desk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&family=Fragment+Mono&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -513,15 +513,16 @@
       .button:hover:not(:disabled), .mini-button:hover:not(:disabled) { transform: none; }
     }
   </style>
+  <link rel="stylesheet" href="round1-theme.css">
 </head>
-<body>
+<body class="round1-host">
   <div class="shell">
     <header>
       <div class="masthead">
         <div class="brand">
           <div>
             <p class="brand-name">ECO ARENA</p>
-            <p class="brand-subtitle">Round 1 host page</p>
+            <p class="brand-subtitle">Host console</p>
           </div>
         </div>
         <span class="event-date">IEEE Week 2026</span>
@@ -564,7 +565,7 @@
         <div class="column">
           <section class="panel" aria-labelledby="package-heading">
             <div class="panel-head">
-              <h2 id="package-heading">Package desk</h2>
+              <h2 id="package-heading">Catalogue</h2>
               <span class="field-label">20 numbered boxes</span>
             </div>
             <p class="panel-note">Set the opening price before showing a box. Resolve the current physical auction as sold or unsold before showing another.</p>
@@ -881,17 +882,17 @@
         var box = getBoxState(selectedBoxId);
         var isCurrent = state.currentBoxId === selectedBoxId;
         var label = isCurrent ? "Current package" : "Selected package";
-        var price = box.basePrice === null ? "Base price not set" : amountText(box.basePrice) + " GC base price";
+        var price = box.basePrice === null ? "Not set" : amountText(box.basePrice) + " GC";
         var houses = item.houses.map(function (house) {
           return '<div class="content-item"><span>House Tier ' + house.tier + "</span>" +
             "Range " + house.range + "</div>";
         }).join("");
 
         document.getElementById("package-docket").innerHTML =
-          '<div class="docket-top"><p class="package-number">' + label + " / BOX " +
+          '<div class="docket-top"><p class="package-number">' + label + " / LOT " +
           String(item.id).padStart(2, "0") + '</p><span class="package-status" data-status="' +
           box.status + '">' + statusText(box.status) + '</span></div>' +
-          '<h3>Land 1</h3><p class="package-price">' + price + '</p>' +
+          '<h3>' + escapeHtml(item.land) + '</h3><span class="price-label">Base price</span><p class="package-price">' + price + '</p>' +
           '<div class="contents-grid">' + houses +
           '<div class="content-item"><span>Land</span>Land 1</div>' +
           '<div class="content-item"><span>Factory</span>' + escapeHtml(item.factory) + "</div>" +
@@ -1606,5 +1607,6 @@
       }
     })();
   </script>
+  <script src="round1-fx.js"></script>
 </body>
 </html>

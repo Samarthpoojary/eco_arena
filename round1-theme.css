@@ -1,0 +1,2257 @@
+:root {
+  --ink: #070807;
+  --panel: #0F1A13;
+  --panel-2: #13231A;
+  --line: #1F3A2A;
+  --emerald: #00C46A;
+  --emerald-dark: #04140B;
+  --acid: #FFE135;
+  --paper: #F2F2EA;
+  --text: #D5D9CF;
+  --muted: #7FB89A;
+  --danger: #FF5A5F;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --bg: var(--ink);
+  --surface: var(--panel);
+  --border: var(--line);
+  --gold: var(--acid);
+  --cream: var(--paper);
+  --teal: #5FB3C9;
+}
+
+body.round1-player,
+body.round1-host {
+  min-width: 0;
+  min-height: 100vh;
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(rgba(255, 225, 53, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 225, 53, .05) 1px, transparent 1px),
+    radial-gradient(ellipse at 0% 100%, rgba(0, 196, 106, .12), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(0, 196, 106, .12), transparent 42%);
+  background-size: 32px 32px, 32px 32px, auto, auto;
+  color: var(--text);
+  font-family: "Familjen Grotesk", sans-serif;
+}
+
+body.round1-player::after,
+body.round1-host::after {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.7'/%3E%3C/svg%3E");
+  opacity: .03;
+  content: "";
+  pointer-events: none;
+}
+
+body.round1-player *,
+body.round1-host * {
+  box-sizing: border-box;
+}
+
+body.round1-player [hidden],
+body.round1-host [hidden] {
+  display: none !important;
+}
+
+body.round1-player :focus-visible,
+body.round1-host :focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 3px;
+}
+
+body.round1-player button,
+body.round1-player input,
+body.round1-player select,
+body.round1-host button,
+body.round1-host input,
+body.round1-host select {
+  font-family: "Familjen Grotesk", sans-serif;
+}
+
+body.round1-player h1,
+body.round1-player h2,
+body.round1-player h3,
+body.round1-host h1,
+body.round1-host h2,
+body.round1-host h3,
+body.round1-host .package-register summary {
+  color: var(--paper);
+  font-family: "Unbounded", sans-serif;
+  font-weight: 500;
+  letter-spacing: -.035em;
+}
+
+body.round1-player .shell,
+body.round1-host .shell {
+  position: relative;
+  z-index: 1;
+}
+
+body.round1-player .masthead,
+body.round1-host .masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 28px 0 20px;
+  border-color: var(--line);
+  text-align: center;
+}
+
+body.round1-player .brand,
+body.round1-host .brand {
+  grid-column: 2;
+  justify-content: center;
+  width: auto;
+}
+
+body.round1-player .brand-name,
+body.round1-host .brand-name {
+  margin: 0;
+  color: var(--acid);
+  font: 800 clamp(26px, 4.5vw, 42px)/1.1 "Unbounded", sans-serif;
+  letter-spacing: -.055em;
+}
+
+body.round1-player .brand-subtitle,
+body.round1-host .brand-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 400 14px/1.4 "Familjen Grotesk", sans-serif;
+  letter-spacing: .02em;
+}
+
+body.round1-player .event-date,
+body.round1-host .event-date {
+  display: block;
+  grid-column: 3;
+  justify-self: end;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--emerald);
+  font: 400 11px/1.2 "Fragment Mono", monospace;
+  letter-spacing: .04em;
+}
+
+body.round1-player .hero,
+body.round1-player .board-path {
+  display: none;
+}
+
+body.round1-player .deployment-row,
+body.round1-host .deployment-row {
+  justify-content: center;
+  min-height: 0;
+  margin: 0;
+}
+
+body.round1-player .prototype-label,
+body.round1-host .prototype-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+body.round1-player .prototype-label strong,
+body.round1-host .prototype-label strong {
+  display: none;
+}
+
+body.round1-player .prototype-label span,
+body.round1-host .prototype-label span {
+  color: var(--muted);
+}
+
+body.round1-player .status-line,
+body.round1-host .status-line {
+  min-height: 20px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+
+body.round1-player .availability-notice,
+body.round1-host .availability-notice {
+  border: 1px solid rgba(255, 90, 95, .58);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 90, 95, .08);
+  color: var(--text);
+}
+
+body.round1-player .availability-notice strong,
+body.round1-host .availability-notice strong {
+  color: var(--danger);
+}
+
+body.round1-player .panel,
+body.round1-host .panel {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .28);
+}
+
+body.round1-player .panel::after,
+body.round1-host .panel::after {
+  position: absolute;
+  z-index: -1;
+  inset: 6px;
+  border: 1px solid rgba(0, 196, 106, .12);
+  border-radius: calc(var(--radius) - 7px);
+  content: "";
+  pointer-events: none;
+}
+
+body.round1-player .login-panel {
+  max-width: 660px;
+  margin: 28px auto 34px;
+  padding: clamp(24px, 5vw, 42px);
+}
+
+body.round1-player .login-panel h2 {
+  margin-bottom: 8px;
+  font-size: clamp(22px, 3.8vw, 30px);
+}
+
+body.round1-player .panel-note,
+body.round1-host .panel-note {
+  color: var(--muted);
+}
+
+body.round1-player .login-fieldset {
+  display: grid;
+  gap: 20px;
+}
+
+body.round1-player .field,
+body.round1-host .field {
+  min-width: 0;
+  gap: 8px;
+}
+
+body.round1-player .field label,
+body.round1-player .field-label,
+body.round1-host .field label,
+body.round1-host .field-label {
+  color: var(--muted);
+  font: 400 12px/1.4 "Fragment Mono", monospace;
+  transition: color 200ms ease, transform 200ms ease;
+}
+
+body.round1-player .field:focus-within > label,
+body.round1-host .field:focus-within > label {
+  transform: translateY(-2px);
+  color: var(--acid);
+}
+
+body.round1-player input,
+body.round1-player select,
+body.round1-host input,
+body.round1-host select {
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--paper);
+  transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+}
+
+body.round1-player input:focus,
+body.round1-player select:focus,
+body.round1-host input:focus,
+body.round1-host select:focus {
+  border-color: var(--acid);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 225, 53, .2);
+}
+
+body.round1-player input[type="search"],
+body.round1-player .team-search-input,
+body.round1-host input[type="search"],
+body.round1-host .sale-search-input,
+body.round1-host .team-name-form input {
+  font: 600 15px "Familjen Grotesk", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+body.round1-player #team-code,
+body.round1-host #base-price,
+body.round1-host #sale-amount,
+body.round1-host #host-passcode,
+body.round1-host #team-target,
+body.round1-host #bulk-add-count {
+  font-family: "Fragment Mono", monospace;
+  letter-spacing: .02em;
+}
+
+body.round1-player input.team-search-input {
+  min-height: 52px;
+  padding-left: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+body.round1-player .team-search-icon,
+body.round1-host .sale-search-icon {
+  color: var(--emerald);
+}
+
+body.round1-player .team-results,
+body.round1-host .sale-dropdown {
+  border-color: var(--line);
+  border-radius: var(--radius-sm);
+  background: #0A120D;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .55);
+}
+
+body.round1-player .team-option,
+body.round1-host .sale-option {
+  color: var(--text);
+  font-family: "Familjen Grotesk", sans-serif;
+}
+
+body.round1-player .team-option:hover,
+body.round1-player .team-option.is-active,
+body.round1-host .sale-option:hover:not(:disabled),
+body.round1-host .sale-option.is-active:not(:disabled) {
+  border-color: var(--line);
+  background: var(--panel-2);
+}
+
+body.round1-player .team-option[aria-selected="true"] {
+  border-color: var(--acid);
+  background: rgba(255, 225, 53, .08);
+  color: var(--acid);
+}
+
+body.round1-player .team-option mark,
+body.round1-host .sale-option mark {
+  border-radius: 3px;
+  background: rgba(255, 225, 53, .25);
+  color: var(--acid);
+}
+
+body.round1-player .team-chip,
+body.round1-host .sale-chip {
+  border-color: var(--emerald);
+  background: rgba(0, 196, 106, .1);
+  color: var(--paper);
+}
+
+body.round1-player .team-results-status,
+body.round1-player .team-selection-note,
+body.round1-player .team-empty {
+  color: var(--muted);
+}
+
+body.round1-player .button,
+body.round1-host .button,
+body.round1-host .mini-button,
+body.round1-host .copy-code-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid var(--emerald);
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+  color: var(--emerald-dark);
+  font: 600 14px/1 "Familjen Grotesk", sans-serif;
+  text-decoration: none;
+  transition: transform 160ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+body.round1-player .button,
+body.round1-host .button {
+  padding: 0 18px;
+}
+
+body.round1-host .mini-button,
+body.round1-host .copy-code-btn {
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+body.round1-player .button::after,
+body.round1-host .button::after,
+body.round1-host .mini-button::after {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -45%;
+  width: 30%;
+  transform: translateX(-180%) rotate(20deg);
+  background: rgba(255, 255, 255, .26);
+  content: "";
+  transition: transform 480ms ease;
+  pointer-events: none;
+}
+
+body.round1-player .button:hover:not(:disabled)::after,
+body.round1-host .button:hover:not(:disabled)::after,
+body.round1-host .mini-button:hover:not(:disabled)::after {
+  transform: translateX(600%) rotate(20deg);
+}
+
+body.round1-player .button:hover:not(:disabled),
+body.round1-host .button:hover:not(:disabled),
+body.round1-host .mini-button:hover:not(:disabled) {
+  border-color: var(--acid);
+  box-shadow: 0 0 0 3px rgba(255, 225, 53, .35);
+}
+
+body.round1-player .button:active:not(:disabled),
+body.round1-host .button:active:not(:disabled),
+body.round1-host .mini-button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+body.round1-player .button.secondary,
+body.round1-host .button.secondary,
+body.round1-host .mini-button,
+body.round1-host .copy-code-btn {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--paper);
+}
+
+body.round1-player .button.secondary:hover:not(:disabled),
+body.round1-host .button.secondary:hover:not(:disabled),
+body.round1-host .mini-button:hover:not(:disabled),
+body.round1-host .copy-code-btn:hover:not(:disabled) {
+  border-color: var(--emerald);
+  background: var(--panel-2);
+  box-shadow: none;
+}
+
+body.round1-host .button.danger,
+body.round1-host .mini-button.danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+body.round1-player .button:disabled,
+body.round1-host .button:disabled,
+body.round1-host .mini-button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+body.round1-player .button-row,
+body.round1-host .button-row {
+  gap: 10px;
+}
+
+body.round1-player .page-grid {
+  gap: 20px;
+}
+
+body.round1-player #current-package {
+  position: relative;
+}
+
+body.round1-player .column,
+body.round1-host .column {
+  gap: 20px;
+  min-width: 0;
+}
+
+body.round1-player .page-grid > .column > .panel,
+body.round1-player .login-panel,
+body.round1-host .workbench > .column > .panel,
+body.round1-host #host-auth-panel,
+body.round1-host .package-register,
+body.round1-host main > .panel {
+  animation: round1-panel-rise 500ms cubic-bezier(.2, .72, .24, 1) both;
+}
+
+body.round1-player .page-grid > .column > .panel:nth-child(2),
+body.round1-player .page-grid > .column:nth-child(2) > .panel,
+body.round1-host .workbench > .column:first-child > .panel:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+body.round1-host .workbench > .column:nth-child(2) > .panel {
+  animation-delay: 160ms;
+}
+
+body.round1-host .package-register {
+  animation-delay: 240ms;
+}
+
+body.round1-host main > .panel:last-child {
+  animation-delay: 320ms;
+}
+
+body.round1-player .notice.physical-alert {
+  align-items: center;
+  margin: 0 0 20px;
+  border: 1px solid var(--acid);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+}
+
+body.round1-player .notice-icon,
+body.round1-player .notice-title {
+  color: var(--acid);
+}
+
+body.round1-player .notice-text {
+  color: var(--text);
+}
+
+body.round1-player .docket,
+body.round1-host .docket {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  outline: 1px solid rgba(0, 196, 106, .12);
+  outline-offset: -6px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(0, 196, 106, .09), transparent 55%),
+    var(--panel);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .3);
+  transform-style: preserve-3d;
+  perspective: 900px;
+  animation: round1-panel-rise 500ms cubic-bezier(.2, .72, .24, 1) both;
+}
+
+body.round1-player .docket::before,
+body.round1-host .docket::before {
+  position: absolute;
+  z-index: 2;
+  inset: -10% auto -10% -55%;
+  width: 32%;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 225, 53, .2), transparent);
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+}
+
+body.round1-player .docket:hover::before,
+body.round1-host .docket:hover::before {
+  animation: round1-lot-shine 650ms ease;
+}
+
+body.round1-player .docket,
+body.round1-host .docket {
+  transition: translate 200ms ease, border-color 200ms ease;
+}
+
+body.round1-player .docket:hover,
+body.round1-host .docket:hover {
+  translate: 0 -3px;
+  border-color: rgba(0, 196, 106, .5);
+}
+
+body.round1-player .docket-top,
+body.round1-host .docket-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.round1-player .package-number,
+body.round1-host .package-number {
+  margin: 0;
+  color: var(--emerald);
+  font: 400 13px/1.35 "Fragment Mono", monospace;
+  letter-spacing: .2em;
+}
+
+body.round1-player .package-status,
+body.round1-host .package-status {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 5px 11px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: 600 12px/1.35 "Familjen Grotesk", sans-serif;
+  white-space: normal;
+}
+
+body.round1-player .package-status[data-status="shown"],
+body.round1-host .package-status[data-status="shown"] {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+
+body.round1-player .package-status[data-status="unsold"],
+body.round1-host .package-status[data-status="unsold"] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+body.round1-player .package-status[data-status="sold"],
+body.round1-host .package-status[data-status="sold"] {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: var(--ink);
+}
+
+body.round1-player .docket h3,
+body.round1-host .docket h3 {
+  margin: 24px 0 2px;
+  color: var(--paper);
+  font: 500 clamp(22px, 4vw, 32px)/1.25 "Unbounded", sans-serif;
+}
+
+body.round1-player .price-label,
+body.round1-host .price-label {
+  display: block;
+  margin-top: 20px;
+  color: var(--muted);
+  font: 400 11px/1.4 "Fragment Mono", monospace;
+  letter-spacing: .08em;
+}
+
+body.round1-player .package-price,
+body.round1-host .package-price {
+  margin: 2px 0 18px;
+  color: var(--acid);
+  font: 800 clamp(32px, 6vw, 52px)/1.15 "Unbounded", sans-serif;
+  letter-spacing: -.04em;
+}
+
+body.round1-player .contents-grid,
+body.round1-host .contents-grid {
+  gap: 6px;
+}
+
+body.round1-player .content-item,
+body.round1-host .content-item,
+body.round1-player .inventory li {
+  border-color: var(--line);
+  color: var(--text);
+}
+
+body.round1-player .notice.physical-alert {
+  transition: translate 200ms ease, border-color 200ms ease;
+}
+
+body.round1-player .notice.physical-alert:hover {
+  translate: 0 -3px;
+  border-color: rgba(0, 196, 106, .5);
+}
+
+body.round1-player #award-panel.is-open .award-flag {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: var(--ink);
+  animation: round1-pill-pop 420ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+
+body.round1-player .content-item span,
+body.round1-host .content-item span,
+body.round1-player .inventory small {
+  color: var(--muted);
+}
+
+body.round1-player .range-note,
+body.round1-host .range-note,
+body.round1-player .waiting {
+  color: var(--muted);
+}
+
+body.round1-player #player-panel:not([hidden]) .team-strip {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+body.round1-player .team-strip strong {
+  color: var(--emerald);
+}
+
+body.round1-player .award-heading {
+  align-items: center;
+}
+
+body.round1-player .award-flag {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 400 10px "Fragment Mono", monospace;
+  letter-spacing: .05em;
+}
+
+body.round1-player .award-price {
+  color: var(--acid);
+  font: 800 24px/1.3 "Unbounded", sans-serif;
+}
+
+body.round1-player .inventory {
+  gap: 8px;
+}
+
+body.round1-player .inventory li {
+  border: 1px solid rgba(0, 196, 106, .2);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 8, 7, .28);
+}
+
+body.round1-player .round-two {
+  color: var(--muted);
+}
+
+body.round1-player .round-two h3 {
+  color: var(--teal);
+}
+
+body.round1-host .host-hero {
+  padding: 26px 0 18px;
+  text-align: center;
+}
+
+body.round1-host .host-hero-kicker {
+  color: var(--emerald);
+  font: 400 11px "Fragment Mono", monospace;
+  letter-spacing: .12em;
+}
+
+body.round1-host .host-hero h1 {
+  margin: 8px 0;
+  color: var(--acid);
+  font-size: clamp(25px, 4.5vw, 38px);
+}
+
+body.round1-host .host-hero .intro {
+  margin: 0 auto;
+  color: var(--muted);
+}
+
+body.round1-host #availability-bar {
+  margin: 12px 0 20px;
+  padding: 14px 16px;
+}
+
+body.round1-host .workbench {
+  gap: 20px;
+}
+
+body.round1-host .panel-head {
+  align-items: center;
+}
+
+body.round1-host .controls-grid,
+body.round1-host .sale-form {
+  gap: 12px;
+}
+
+body.round1-host .sale-search-wrap {
+  position: relative;
+}
+
+body.round1-host input.sale-search-input {
+  min-height: 46px;
+  padding-left: 40px;
+  background: var(--panel);
+}
+
+body.round1-host .current-alert strong,
+body.round1-host .prototype-rule strong {
+  color: var(--emerald);
+}
+
+body.round1-host .roster-progress-track {
+  border-color: var(--line);
+  background: var(--ink);
+}
+
+body.round1-host .roster-progress-fill {
+  background: var(--emerald);
+}
+
+body.round1-host .filter-chip {
+  min-height: 34px;
+  border-color: var(--line);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--muted);
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+body.round1-host .filter-chip[aria-pressed="true"] {
+  border-color: var(--emerald);
+  background: rgba(0, 196, 106, .12);
+  color: var(--emerald);
+}
+
+body.round1-host .roster-list {
+  gap: 10px;
+  padding: 2px;
+  scrollbar-color: var(--emerald) var(--panel);
+}
+
+body.round1-host .team-card {
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid rgba(31, 58, 42, .9);
+  border-radius: var(--radius);
+  background: rgba(7, 8, 7, .4);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+body.round1-host .team-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--emerald);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .2);
+}
+
+body.round1-host .team-card-main {
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 9px 11px;
+}
+
+body.round1-host .team-num {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--emerald);
+  color: var(--emerald-dark);
+  font: 500 15px "Unbounded", sans-serif;
+}
+
+body.round1-host .team-name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 7px;
+}
+
+body.round1-host .team-name-form input {
+  min-width: 0;
+  min-height: 38px;
+  height: 38px;
+  padding: 6px 10px;
+}
+
+body.round1-host .team-name-form .mini-button,
+body.round1-host .team-actions .mini-button {
+  min-height: 42px;
+  height: 42px;
+}
+
+body.round1-host .team-card-main .team-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+body.round1-host .team-card-meta {
+  justify-content: flex-start;
+}
+
+body.round1-host .team-badges {
+  gap: 8px;
+}
+
+body.round1-host .code-badge-wrap {
+  min-height: 38px;
+  border-color: rgba(0, 196, 106, .45);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 196, 106, .08);
+}
+
+body.round1-host .team-code {
+  color: var(--emerald);
+  font: 400 12px "Fragment Mono", monospace;
+}
+
+body.round1-host .copy-code-btn {
+  min-height: 42px;
+  height: 42px;
+}
+
+body.round1-host .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font: 600 12px/1.25 "Familjen Grotesk", sans-serif;
+}
+
+body.round1-host .status-pill.opened {
+  border: 1px solid var(--acid);
+  background: var(--acid);
+  color: var(--ink);
+}
+
+body.round1-host .status-pill.awarded {
+  border: 1px solid var(--emerald);
+  background: var(--emerald);
+  color: var(--emerald-dark);
+}
+
+body.round1-host .status-pill.unassigned {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+}
+
+body.round1-host .team-placeholder,
+body.round1-host .team-count,
+body.round1-host .team-target-note,
+body.round1-host .prototype-rule,
+body.round1-host .empty-state {
+  color: var(--muted);
+}
+
+body.round1-host .package-register {
+  margin-top: 20px;
+}
+
+body.round1-host .package-register summary {
+  font-size: 20px;
+}
+
+body.round1-host .package-register summary span {
+  color: var(--muted);
+}
+
+body.round1-host .table-wrap {
+  overflow-x: auto;
+}
+
+body.round1-host th {
+  color: var(--emerald);
+}
+
+body.round1-host td:first-child {
+  color: var(--emerald);
+  font: 400 12px "Fragment Mono", monospace;
+}
+
+body.round1-host .history-item,
+body.round1-host th,
+body.round1-host td {
+  border-color: var(--line);
+}
+
+body.round1-host .history-time {
+  color: var(--muted);
+}
+
+body.round1-host .modal-card {
+  border-color: var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+body.round1-host .toast-copy {
+  border-color: var(--emerald);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--emerald);
+}
+
+body.round1-host .toast-copy:not([hidden]) {
+  animation: round1-toast-up 220ms ease-out both;
+}
+
+body.round1-host .sale-form.fx-error #sale-amount {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255, 90, 95, .18);
+}
+
+body.round1-host .sale-form.fx-error {
+  animation: round1-shake 400ms ease-in-out;
+}
+
+body.round1-host #host-auth-panel.fx-error {
+  animation: round1-shake 400ms ease-in-out, round1-error-flash 400ms ease-in-out;
+}
+
+body.round1-host #host-auth-panel.fx-error #host-passcode {
+  border-color: var(--danger);
+}
+
+body.round1-host .copy-code-btn.is-copied {
+  font-size: 0;
+  color: var(--emerald);
+}
+
+body.round1-host .copy-code-btn.is-copied::before {
+  font: 600 18px "Familjen Grotesk", sans-serif;
+  content: "✓";
+}
+
+body.round1-player .sold-stamp,
+body.round1-host .sold-stamp {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  left: 50%;
+  padding: 8px 16px;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  border: 2px solid var(--acid);
+  border-radius: 8px;
+  background: var(--acid);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .55);
+  color: var(--ink);
+  font: 800 clamp(20px, 4vw, 32px)/1.2 "Unbounded", sans-serif;
+  letter-spacing: .08em;
+  pointer-events: none;
+}
+
+body.round1-player .sales-ticker,
+body.round1-host .sales-ticker {
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 38px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--acid);
+}
+
+body.round1-player .sales-ticker-track,
+body.round1-host .sales-ticker-track {
+  display: block;
+  width: max-content;
+  padding: 10px 0;
+  font: 400 11px/1.4 "Fragment Mono", monospace;
+  letter-spacing: .035em;
+  white-space: nowrap;
+  animation: round1-ticker-scroll 18s linear infinite;
+}
+
+body.round1-player .sales-ticker-track span,
+body.round1-host .sales-ticker-track span {
+  padding-right: 28px;
+}
+
+body.round1-player .footer-note {
+  color: var(--muted);
+}
+
+body.round1-host .status-pill.opened {
+  animation: round1-pill-pop 420ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+
+body.round1-host .status-pill.opened::after {
+  width: 12px;
+  height: 12px;
+  background: var(--acid);
+  content: "";
+  animation: round1-status-spark 650ms ease-out both;
+}
+
+body.round1-player .team-results:not([hidden]) .team-option,
+body.round1-host .sale-dropdown:not([hidden]) .sale-option {
+  animation: round1-option-in 240ms ease-out both;
+}
+
+body.round1-player #login-panel.fx-error {
+  animation: round1-shake 400ms ease-in-out, round1-error-flash 400ms ease-in-out;
+}
+
+body.round1-player #login-panel.fx-error #team-code {
+  border-color: var(--danger);
+}
+
+body.round1-player #announcement[data-tone="error"] {
+  color: var(--danger);
+  animation: round1-fade-up 220ms ease-out both;
+}
+
+body.round1-player #announcement[data-tone="success"] {
+  color: var(--emerald);
+  animation: round1-fade-up 220ms ease-out both;
+}
+
+body.round1-player .brand-name.neon-on,
+body.round1-host .brand-name.neon-on {
+  animation: round1-neon 400ms steps(5, end) both;
+}
+
+body.round1-player .button.fx-loading,
+body.round1-player .button.fx-success {
+  color: transparent;
+}
+
+body.round1-player .button.fx-loading::before {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(4, 20, 11, .28);
+  border-top-color: var(--emerald-dark);
+  border-radius: 50%;
+  content: "";
+  animation: round1-spin 700ms linear infinite;
+}
+
+body.round1-player .button.fx-success::before {
+  position: absolute;
+  color: var(--emerald-dark);
+  font: 800 22px "Familjen Grotesk", sans-serif;
+  content: "✓";
+  animation: round1-check-pop 450ms cubic-bezier(.2, 1.5, .4, 1) both;
+}
+
+body.round1-player .round1-door {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  bottom: 0;
+  width: 50vw;
+  border: 1px solid var(--emerald);
+  background: var(--ink);
+  pointer-events: none;
+}
+
+body.round1-player .round1-action-check {
+  position: fixed;
+  z-index: 51;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  place-items: center;
+  border: 2px solid var(--acid);
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 32px rgba(0, 196, 106, .5);
+  color: var(--emerald-dark);
+  font: 800 34px/1 "Familjen Grotesk", sans-serif;
+  animation: round1-check-pop 450ms cubic-bezier(.2, 1.5, .4, 1) both;
+  pointer-events: none;
+}
+
+body.round1-player .round1-door-left {
+  left: 0;
+  animation: round1-door-left 700ms ease-in forwards;
+}
+
+body.round1-player .round1-door-right {
+  right: 0;
+  animation: round1-door-right 700ms ease-in forwards;
+}
+
+body.round1-player #player-panel.round1-dashboard-reveal .page-grid > .column:first-child {
+  animation: round1-dashboard-left 700ms cubic-bezier(.18, .72, .24, 1) both;
+}
+
+body.round1-player #player-panel.round1-dashboard-reveal .page-grid > .column:nth-child(2) {
+  animation: round1-dashboard-right 700ms cubic-bezier(.18, .72, .24, 1) both;
+}
+
+body.round1-player .round1-page-shake {
+  animation: round1-impact-shake 200ms ease-in-out;
+}
+
+body.round1-player .docket.fx-impact,
+body.round1-host .docket.fx-impact {
+  animation: round1-impact 150ms ease-out;
+}
+
+body.round1-player .docket.fx-sold::after,
+body.round1-host .docket.fx-sold::after {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%) scale(0);
+  border: 2px solid var(--acid);
+  border-radius: 50%;
+  content: "";
+  animation: round1-shockwave 600ms ease-out both;
+  pointer-events: none;
+}
+
+body.round1-player .round1-gavel,
+body.round1-host .round1-gavel {
+  position: absolute;
+  z-index: 9;
+  top: 8%;
+  left: 12%;
+  width: 54px;
+  height: 54px;
+  color: var(--acid);
+  transform-origin: 78% 82%;
+  animation: round1-gavel-swing 350ms ease-in both;
+  pointer-events: none;
+}
+
+body.round1-player .sold-stamp.fx-slam,
+body.round1-host .sold-stamp.fx-slam {
+  animation: round1-sold-slam 520ms cubic-bezier(.18, .92, .3, 1.35) both;
+}
+
+body.round1-player .round1-confetti,
+body.round1-host .round1-confetti {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+body.round1-player .sale-result-pop,
+body.round1-host .sale-result-pop {
+  position: absolute;
+  z-index: 10;
+  right: 8px;
+  bottom: 12px;
+  left: 8px;
+  padding: 8px 12px;
+  transform: translateY(18px);
+  border: 1px solid var(--emerald);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 13px/1.4 "Familjen Grotesk", sans-serif;
+  text-align: center;
+  animation: round1-sale-up 450ms ease-out 320ms both;
+}
+
+body.round1-player .sale-result-pop strong,
+body.round1-host .sale-result-pop strong {
+  color: var(--acid);
+  font-family: "Fragment Mono", monospace;
+}
+
+body.round1-player .lot-card-exit,
+body.round1-host .lot-card-exit {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: left center;
+  border: 1px solid var(--emerald);
+  border-radius: var(--radius);
+  background: var(--panel);
+  pointer-events: none;
+  animation: round1-flip-out 600ms ease-in both;
+}
+
+body.round1-player .lot-card-enter,
+body.round1-host .lot-card-enter {
+  animation: round1-flip-in 600ms ease-out both !important;
+}
+
+body.round1-player .lot-card-tilt,
+body.round1-host .lot-card-tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 120ms ease-out;
+}
+
+body.round1-player .round1-box-visual {
+  position: relative;
+  width: min(250px, 75%);
+  height: 150px;
+  margin: 12px auto 22px;
+  perspective: 700px;
+  transform-style: preserve-3d;
+}
+
+body.round1-player .round1-box-glow {
+  position: absolute;
+  right: 14%;
+  bottom: 3px;
+  left: 14%;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--emerald);
+  filter: blur(15px);
+  opacity: .45;
+  animation: round1-glow-pulse 2.4s ease-in-out infinite;
+}
+
+body.round1-player .round1-box-rays {
+  position: absolute;
+  inset: -20% 5%;
+  transform: scale(0);
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 8%, rgba(255, 225, 53, .2) 10%, transparent 14% 25%, rgba(255, 225, 53, .16) 28%, transparent 34% 50%, rgba(0, 196, 106, .2) 53%, transparent 60% 75%, rgba(255, 225, 53, .15) 79%, transparent 84%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.round1-player .round1-box-visual.is-opening .round1-box-rays {
+  animation: round1-rays 1.2s ease-out 300ms both;
+}
+
+body.round1-player .round1-box-body {
+  position: absolute;
+  right: 17%;
+  bottom: 15px;
+  left: 17%;
+  height: 76px;
+  border: 2px solid var(--emerald);
+  border-radius: 6px 6px 12px 12px;
+  background: linear-gradient(145deg, #13231A, #0B1710);
+  box-shadow: inset 0 0 0 5px rgba(0, 196, 106, .08);
+  animation: round1-box-float 3s ease-in-out infinite;
+}
+
+body.round1-player .round1-box-lid {
+  position: absolute;
+  z-index: 2;
+  top: 31px;
+  right: 15%;
+  left: 15%;
+  height: 34px;
+  transform-origin: 50% 100%;
+  border: 2px solid var(--emerald);
+  border-radius: 8px 8px 4px 4px;
+  background: #13231A;
+  box-shadow: 0 0 16px rgba(0, 196, 106, .18);
+  transform-style: preserve-3d;
+}
+
+body.round1-player .round1-box-lock {
+  position: absolute;
+  z-index: 3;
+  top: 72px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 18px;
+  border: 2px solid var(--acid);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+body.round1-player .round1-box-lock::before {
+  position: absolute;
+  bottom: 12px;
+  left: 2px;
+  width: 8px;
+  height: 9px;
+  border: 2px solid var(--acid);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  content: "";
+}
+
+body.round1-player .round1-box-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+body.round1-player .round1-box-sparkles span {
+  position: absolute;
+  bottom: 24px;
+  width: 4px;
+  height: 4px;
+  transform: translateY(0) scale(.3);
+  border-radius: 50%;
+  background: var(--acid);
+  opacity: 0;
+}
+
+body.round1-player .round1-box-visual.is-opening .round1-box-sparkles span {
+  animation: round1-sparkle-rise 850ms ease-out 420ms both;
+}
+
+body.round1-player .round1-box-visual.is-opening .round1-box-body {
+  animation: round1-box-wiggle 300ms ease-in-out 2;
+}
+
+body.round1-player .round1-box-visual.is-opening .round1-box-lid {
+  animation: round1-lid-open 600ms cubic-bezier(.16, 1.1, .3, 1) 300ms both;
+}
+
+body.round1-player .round1-box-visual.is-open .round1-box-lid {
+  transform: rotateX(-110deg);
+}
+
+body.round1-player .round1-box-contents {
+  position: relative;
+  margin: 8px auto 16px;
+  padding: 10px 14px;
+  width: fit-content;
+  border: 1px solid var(--acid);
+  border-radius: var(--radius-sm);
+  color: var(--acid);
+  font: 500 11px "Fragment Mono", monospace;
+  letter-spacing: .08em;
+  animation: round1-contents-rise 500ms cubic-bezier(.16, 1.1, .3, 1) both;
+}
+
+body.round1-player .round1-box-visual.is-open .round1-box-lock {
+  opacity: 0;
+}
+
+body.round1-host .team-num.paddle-pop {
+  animation: round1-pill-pop 520ms cubic-bezier(.2, 1.5, .4, 1) both;
+}
+
+body.round1-host .status-pill.opened::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+  box-shadow: 0 0 8px var(--acid);
+}
+
+body.round1-host .team-card .mini-button[disabled][title*="Awarded"] {
+  cursor: not-allowed;
+  opacity: .42;
+}
+
+body.round1-host .team-card .team-name-form,
+body.round1-host .team-card .team-actions {
+  align-items: center;
+}
+
+body.round1-player .event-section-head p {
+  color: var(--muted);
+}
+
+body.round1-player .docket.fx-unsold,
+body.round1-host .docket.fx-unsold {
+  opacity: .55;
+  filter: grayscale(.6);
+  transition: opacity 400ms ease, filter 400ms ease;
+}
+
+body.round1-player .docket.fx-unsold-enter,
+body.round1-host .docket.fx-unsold-enter {
+  animation: round1-unsold-droop 500ms ease-in-out both;
+}
+
+body.round1-player .package-price.fx-unsold-price,
+body.round1-host .package-price.fx-unsold-price {
+  animation: round1-unsold-price 1.4s ease-out both;
+}
+
+body.round1-player .unsold-ribbon,
+body.round1-host .unsold-ribbon {
+  position: absolute;
+  z-index: 11;
+  top: 24px;
+  right: -44px;
+  width: 190px;
+  padding: 8px 12px;
+  transform: rotate(35deg) translateX(120%);
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font: 800 13px/1.2 "Unbounded", sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+  pointer-events: none;
+  animation: round1-unsold-ribbon 400ms ease-out both;
+}
+
+body.round1-player .sales-ticker-track .is-unsold,
+body.round1-host .sales-ticker-track .is-unsold {
+  color: var(--muted);
+}
+
+body.round1-host .team-card {
+  position: relative;
+  overflow: hidden;
+  transition: background 200ms ease, border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+body.round1-host .team-card::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  transform: scaleY(0);
+  transform-origin: center;
+  background: var(--emerald);
+  content: "";
+  transition: transform 200ms ease;
+}
+
+body.round1-host .team-card:hover {
+  background: var(--panel-2);
+}
+
+body.round1-host .team-card:hover::before {
+  transform: scaleY(1);
+}
+
+body.round1-host .team-card.fx-row-enter {
+  animation: round1-roster-enter 300ms ease-out both;
+}
+
+body.round1-host .team-card.fx-team-added {
+  animation: round1-team-expand 300ms cubic-bezier(.2, 1.3, .4, 1) both;
+}
+
+body.round1-host .team-card.fx-row-delete {
+  animation: round1-row-delete 250ms ease-in both;
+  pointer-events: none;
+}
+
+body.round1-host .team-name-form input.fx-name-focus {
+  animation: round1-focus-ring 900ms ease-out;
+}
+
+body.round1-host .team-name-form input.fx-name-saved {
+  animation: round1-saved-border 500ms ease-out;
+}
+
+body.round1-host .team-name-form .mini-button.fx-save-success {
+  position: relative;
+  color: transparent;
+  font-size: 0;
+}
+
+body.round1-host .team-name-form .mini-button.fx-save-success::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  color: var(--emerald-dark);
+  content: "✓";
+  font: 700 20px/1 "Familjen Grotesk", sans-serif;
+  place-items: center;
+  animation: round1-check-pop 300ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+
+body.round1-host .team-code.fx-code-flip-out {
+  animation: round1-code-flip-out 130ms ease-in both;
+}
+
+body.round1-host .team-code.fx-code-flip-in {
+  display: inline-block;
+  animation: round1-code-flip-in 220ms ease-out both;
+}
+
+body.round1-host .code-badge-wrap.fx-copy-pulse {
+  animation: round1-copy-pulse 320ms ease-out;
+}
+
+body.round1-host .status-pill.fx-status-change {
+  animation: round1-status-change 420ms cubic-bezier(.2, 1.35, .35, 1) both;
+}
+
+body.round1-host .roster-filter-row {
+  position: relative;
+  isolation: isolate;
+}
+
+body.round1-host .roster-filter-row .filter-chip {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+body.round1-host .roster-filter-row .filter-chip[aria-pressed="true"] {
+  border-color: var(--emerald);
+  background: transparent;
+  color: var(--emerald);
+}
+
+body.round1-host .round1-filter-highlight {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border: 1px solid var(--emerald);
+  border-radius: 999px;
+  background: rgba(0, 196, 106, .12);
+  transition: width 220ms ease, transform 220ms ease;
+  pointer-events: none;
+}
+
+body.round1-host .team-card.fx-row-enter,
+body.round1-host .team-card.fx-team-added {
+  transform-origin: top center;
+}
+
+body.round1-host .sale-form > .fx-sale-field {
+  animation: round1-sale-field-in 350ms ease-out both;
+}
+
+body.round1-host .sale-form .sale-chip.fx-chip-pop {
+  animation: round1-chip-pop 260ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+
+body.round1-host #sale-amount.fx-next-ring {
+  animation: round1-focus-ring 750ms ease-out;
+}
+
+body.round1-host .sale-form .field.fx-has-amount {
+  position: relative;
+}
+
+body.round1-host .sale-form .field.fx-has-amount::after {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  color: var(--muted);
+  content: "GC";
+  font: 400 11px "Fragment Mono", monospace;
+  animation: round1-fade-up 180ms ease-out both;
+  pointer-events: none;
+}
+
+body.round1-host #sale-amount.fx-validation-shake {
+  animation: round1-field-shake 300ms ease-in-out;
+}
+
+body.round1-host #sale-team-results.fx-error-visible {
+  color: var(--danger);
+  animation: round1-fade-up 180ms ease-out both;
+}
+
+body.round1-host #sale-form.fx-sale-ready #record-sale:not(:disabled) {
+  overflow: hidden;
+  box-shadow: 0 0 0 0 rgba(0, 196, 106, 0);
+  background-color: var(--panel-2);
+  background-image: linear-gradient(90deg, var(--emerald) 50%, var(--panel-2) 50%);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  color: var(--paper);
+  animation: round1-confirm-sweep 300ms ease-out both, round1-confirm-text 300ms ease-out both, round1-confirm-glow 650ms ease-out 300ms both;
+}
+
+body.round1-host #sale-form.fx-sale-ready #record-sale:disabled {
+  opacity: .48;
+}
+
+body.round1-host #sale-form.fx-result-flash {
+  animation: round1-result-border 600ms ease-out;
+}
+
+body.round1-host .panel.fx-result-flash {
+  animation: round1-result-border 600ms ease-out;
+}
+
+body.round1-host #sale-form .field.fx-fields-clear {
+  animation: round1-fields-clear 400ms ease-out both;
+}
+
+body.round1-host .modal-backdrop.fx-modal-visible {
+  animation: round1-modal-backdrop 180ms ease-out both;
+}
+
+body.round1-host .modal-backdrop.fx-modal-visible .modal-card {
+  animation: round1-modal-enter 250ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+body.round1-host .confirm-amount {
+  color: var(--acid);
+  font: 800 1.05em "Unbounded", sans-serif;
+}
+
+body.round1-host .round1-unsold-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  background: rgba(7, 8, 7, .7);
+  place-items: center;
+  animation: round1-modal-backdrop 180ms ease-out both;
+}
+
+body.round1-host .round1-unsold-backdrop[hidden] {
+  display: none;
+}
+
+body.round1-host .round1-unsold-modal {
+  width: min(100%, 480px);
+  padding: 24px;
+  transform: translateY(12px) scale(.92);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  animation: round1-modal-enter 250ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+body.round1-host .round1-unsold-modal h2 {
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: clamp(18px, 4vw, 22px);
+}
+
+body.round1-host .round1-unsold-message {
+  margin: 0 0 20px;
+  color: var(--text);
+}
+
+body.round1-host .round1-unsold-modal .round1-unsold-confirm {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--ink);
+}
+
+body.round1-host .status-pill {
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+body.round1-host .team-card.fx-row-delete {
+  overflow: hidden;
+}
+
+body.round1-player .panel,
+body.round1-host .workbench > .column > .panel,
+body.round1-host .availability-notice,
+body.round1-host .docket {
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+body.round1-player .page-grid > .column > .panel:hover,
+body.round1-host .workbench > .column > .panel:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 196, 106, .5);
+}
+
+body.round1-host .workbench > .column > .panel:hover,
+body.round1-host .availability-notice:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 196, 106, .5);
+}
+
+body.round1-host .sale-form .sale-chip {
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+@keyframes round1-panel-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes round1-unsold-ribbon {
+  from { transform: rotate(35deg) translateX(120%); }
+  to { transform: rotate(35deg) translateX(0); }
+}
+
+@keyframes round1-unsold-droop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(6px); }
+}
+
+@keyframes round1-unsold-price {
+  from { color: var(--acid); }
+  to { color: var(--muted); }
+}
+
+@keyframes round1-roster-enter {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes round1-team-expand {
+  from { opacity: 0; transform: translateX(-16px) scaleY(.88); }
+  to { opacity: 1; transform: translateX(0) scaleY(1); }
+}
+
+@keyframes round1-row-delete {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(40px); }
+}
+
+@keyframes round1-focus-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 225, 53, 0); }
+  35% { border-color: var(--acid); box-shadow: 0 0 0 5px rgba(255, 225, 53, .28); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 225, 53, 0); }
+}
+
+@keyframes round1-saved-border {
+  0%, 100% { border-color: var(--line); }
+  50% { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(0, 196, 106, .18); }
+}
+
+@keyframes round1-code-flip-out {
+  to { opacity: 0; transform: perspective(500px) rotateX(90deg); }
+}
+
+@keyframes round1-code-flip-in {
+  from { opacity: 0; transform: perspective(500px) rotateX(-90deg); }
+  to { opacity: 1; transform: perspective(500px) rotateX(0); }
+}
+
+@keyframes round1-copy-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes round1-status-change {
+  0% { opacity: .35; transform: scale(.85); }
+  65% { opacity: 1; transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes round1-sale-field-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes round1-chip-pop {
+  from { opacity: 0; transform: scale(.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes round1-field-shake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+}
+
+@keyframes round1-confirm-sweep {
+  to { background-position: 0 0; }
+}
+
+@keyframes round1-confirm-text {
+  to { color: var(--emerald-dark); }
+}
+
+@keyframes round1-confirm-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 196, 106, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(0, 196, 106, .22); }
+}
+
+@keyframes round1-result-border {
+  50% { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(0, 196, 106, .15); }
+}
+
+@keyframes round1-fields-clear {
+  to { opacity: .25; transform: translateY(-4px); }
+}
+
+@keyframes round1-modal-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes round1-modal-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes round1-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes round1-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes round1-lot-shine {
+  0% { left: -55%; opacity: 0; }
+  25% { opacity: .8; }
+  75% { opacity: .8; }
+  100% { left: 130%; opacity: 0; }
+}
+
+@keyframes round1-flip-out {
+  from { opacity: 1; transform: perspective(900px) rotateY(0); }
+  to { opacity: 0; transform: perspective(900px) rotateY(90deg); }
+}
+
+@keyframes round1-flip-in {
+  from { opacity: 0; transform: perspective(900px) rotateY(-90deg); }
+  to { opacity: 1; transform: perspective(900px) rotateY(0); }
+}
+
+@keyframes round1-option-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes round1-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes round1-check-pop {
+  from { opacity: 0; transform: scale(.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes round1-door-left {
+  to { transform: translateX(-100%); }
+}
+
+@keyframes round1-door-right {
+  to { transform: translateX(100%); }
+}
+
+@keyframes round1-dashboard-left {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes round1-dashboard-right {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes round1-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+@keyframes round1-error-flash {
+  0%, 100% { border-color: var(--line); }
+  50% { border-color: var(--danger); }
+}
+
+@keyframes round1-neon {
+  0%, 12%, 28%, 42% { opacity: .12; text-shadow: none; }
+  18%, 35%, 55%, 100% { opacity: 1; text-shadow: 0 0 18px rgba(255, 225, 53, .6); }
+}
+
+@keyframes round1-gavel-swing {
+  0% { transform: rotate(-45deg) translateY(-10px); }
+  70% { transform: rotate(10deg) translateY(0); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes round1-impact {
+  0% { transform: scale(.97); }
+  100% { transform: scale(1); }
+}
+
+@keyframes round1-impact-shake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes round1-sold-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.2); }
+  68% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(.9); }
+  84% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.12); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+}
+
+@keyframes round1-shockwave {
+  0% { opacity: .9; transform: translate(-50%, -50%) scale(0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2); }
+}
+
+@keyframes round1-sale-up {
+  to { transform: translateY(0); }
+}
+
+@keyframes round1-toast-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes round1-sale-count {
+  from { opacity: .2; }
+  to { opacity: 1; }
+}
+
+@keyframes round1-pill-pop {
+  0% { opacity: .2; transform: scale(.6); }
+  75% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes round1-status-spark {
+  0% { opacity: 1; transform: scale(.2); }
+  100% { opacity: 0; transform: translate(9px, -8px) scale(2); }
+}
+
+@keyframes round1-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333%); }
+}
+
+@keyframes round1-box-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes round1-glow-pulse {
+  0%, 100% { opacity: .3; transform: scale(.88); }
+  50% { opacity: .65; transform: scale(1.08); }
+}
+
+@keyframes round1-box-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
+}
+
+@keyframes round1-lid-open {
+  to { transform: rotateX(-110deg); }
+}
+
+@keyframes round1-rays {
+  0% { opacity: 0; transform: scale(0) rotate(0); }
+  35% { opacity: 1; transform: scale(1) rotate(12deg); }
+  100% { opacity: .6; transform: scale(1.15) rotate(38deg); }
+}
+
+@keyframes round1-sparkle-rise {
+  0% { opacity: 0; transform: translateY(0) scale(.3); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-95px) scale(1.1); }
+}
+
+@keyframes round1-contents-rise {
+  0% { opacity: 0; transform: translateY(40px) scale(.8); }
+  72% { opacity: 1; transform: translateY(-10px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 780px) {
+  body.round1-player .page-grid,
+  body.round1-host .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.round1-player .masthead,
+  body.round1-host .masthead {
+    padding-top: 22px;
+  }
+
+  body.round1-host .team-card-main {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  body.round1-player .shell,
+  body.round1-host .shell {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  body.round1-player .masthead,
+  body.round1-host .masthead {
+    grid-template-columns: 1fr auto;
+    padding-block: 20px 16px;
+  }
+
+  body.round1-player .brand,
+  body.round1-host .brand {
+    grid-column: 1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  body.round1-player .brand-name,
+  body.round1-host .brand-name {
+    font-size: clamp(20px, 6vw, 28px);
+  }
+
+  body.round1-player .brand-subtitle,
+  body.round1-host .brand-subtitle {
+    font-size: 12px;
+  }
+
+  body.round1-player .event-date,
+  body.round1-host .event-date {
+    grid-column: 2;
+    justify-self: end;
+    font-size: 9px;
+  }
+
+  body.round1-player .login-panel {
+    margin-top: 20px;
+    padding: 22px 18px;
+  }
+
+  body.round1-player .contents-grid,
+  body.round1-host .contents-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.round1-player .team-strip {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  body.round1-player .team-strip .button {
+    margin-left: auto;
+  }
+
+  body.round1-host .controls-grid,
+  body.round1-host .sale-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.round1-host .sale-form .button-row {
+    grid-column: 1;
+  }
+
+  body.round1-host .team-card-main {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  body.round1-host .team-num {
+    width: 36px;
+    height: 36px;
+    font-size: 12px;
+  }
+
+  body.round1-host .team-name-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  body.round1-host .team-name-form [data-cancel-team] {
+    grid-column: 2;
+  }
+
+  body.round1-host .team-card-main .team-actions {
+    grid-column: 1 / -1;
+  }
+
+  body.round1-host #availability-bar {
+    align-items: flex-start !important;
+  }
+
+  body.round1-host #availability-bar > span:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  body.round1-host #availability-bar .button {
+    flex: 1 1 auto;
+  }
+
+  body.round1-host .history-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  body.round1-player .sales-ticker,
+  body.round1-host .sales-ticker {
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.round1-player .login-panel,
+  body.round1-player .page-grid > .column > .panel,
+  body.round1-player #player-panel.round1-dashboard-reveal .page-grid > .column,
+  body.round1-player .docket,
+  body.round1-player .round1-box-visual,
+  body.round1-player .round1-box-glow,
+  body.round1-player .round1-box-visual *,
+  body.round1-player .sold-stamp,
+  body.round1-player .round1-gavel,
+  body.round1-player .round1-confetti,
+  body.round1-player .sale-result-pop,
+  body.round1-player .lot-card-exit,
+  body.round1-player .lot-card-enter,
+  body.round1-player .lot-card-tilt,
+  body.round1-player .round1-door,
+  body.round1-player .round1-action-check,
+  body.round1-player .round1-page-shake,
+  body.round1-player .docket.fx-impact,
+  body.round1-player .docket.fx-sold::after,
+  body.round1-player .team-option,
+  body.round1-player #login-form .button.fx-loading::before,
+  body.round1-player #login-form .button.fx-success::before,
+  body.round1-player .brand-name.neon-on,
+  body.round1-player .sales-ticker-track,
+  body.round1-host .workbench > .column > .panel,
+  body.round1-player .panel,
+  body.round1-host .panel,
+  body.round1-host .team-card,
+  body.round1-host .team-num,
+  body.round1-host .status-pill,
+  body.round1-host .status-pill.opened,
+  body.round1-host .sold-stamp,
+  body.round1-host .round1-page-shake,
+  body.round1-host .docket.fx-impact,
+  body.round1-host .docket.fx-sold::after,
+  body.round1-host .sale-option,
+  body.round1-host .round1-gavel,
+  body.round1-host .round1-confetti,
+  body.round1-host .sale-result-pop,
+  body.round1-host .lot-card-exit,
+  body.round1-host .lot-card-enter,
+  body.round1-host .lot-card-tilt,
+  body.round1-host .brand-name.neon-on,
+  body.round1-host .sales-ticker-track,
+  body.round1-player .docket.fx-unsold,
+  body.round1-host .docket.fx-unsold,
+  body.round1-player .docket.fx-unsold-enter,
+  body.round1-player .unsold-ribbon,
+  body.round1-player .package-price.fx-unsold-price,
+  body.round1-host .docket.fx-unsold-enter,
+  body.round1-host .unsold-ribbon,
+  body.round1-host .package-price.fx-unsold-price,
+  body.round1-host .team-card.fx-row-enter,
+  body.round1-host .team-card.fx-team-added,
+  body.round1-host .team-card.fx-row-delete,
+  body.round1-host .team-name-form input.fx-name-focus,
+  body.round1-host .team-name-form input.fx-name-saved,
+  body.round1-host .team-code.fx-code-flip-out,
+  body.round1-host .team-code.fx-code-flip-in,
+  body.round1-host .code-badge-wrap.fx-copy-pulse,
+  body.round1-host .status-pill.fx-status-change,
+  body.round1-host .round1-filter-highlight,
+  body.round1-host .sale-form > .fx-sale-field,
+  body.round1-host .sale-form .sale-chip.fx-chip-pop,
+  body.round1-host #sale-amount.fx-next-ring,
+  body.round1-host #sale-amount.fx-validation-shake,
+  body.round1-host #sale-team-results.fx-error-visible,
+  body.round1-host #sale-form.fx-result-flash,
+  body.round1-host .panel.fx-result-flash,
+  body.round1-host #sale-form .field.fx-fields-clear,
+  body.round1-host #sale-form.fx-sale-ready #record-sale:not(:disabled),
+  body.round1-host .modal-backdrop.fx-modal-visible,
+  body.round1-host .round1-unsold-backdrop,
+  body.round1-host .round1-unsold-modal,
+  body.round1-host .team-name-form .mini-button.fx-save-success::after,
+  body.round1-host .round1-unsold-modal .round1-unsold-confirm {
+    animation: round1-fade 150ms ease both !important;
+    transition-duration: 150ms !important;
+  }
+
+  body.round1-host .team-card:hover {
+    transform: none;
+  }
+
+  body.round1-player .lot-card-tilt,
+  body.round1-host .lot-card-tilt {
+    transform: none !important;
+  }
+
+  body.round1-host #sale-form.fx-sale-ready #record-sale:not(:disabled) {
+    background-position: 0 0;
+    color: var(--emerald-dark);
+  }
+}

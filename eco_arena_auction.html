@@ -8,7 +8,7 @@
   <title>ECO ARENA - Round 1 player page</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&family=Fragment+Mono&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -420,15 +420,16 @@
       .event-back { display: none; }
     }
   </style>
+  <link rel="stylesheet" href="round1-theme.css">
 </head>
-<body>
+<body class="round1-player">
   <div class="shell">
     <header class="topbar">
       <div class="masthead">
         <div class="brand">
           <div>
             <p class="brand-name">ECO ARENA</p>
-            <p class="brand-subtitle">Round 1 player page</p>
+            <p class="brand-subtitle">The grand auction · Round 1</p>
           </div>
         </div>
         <span class="event-date">IEEE Week 2026</span>
@@ -760,15 +761,15 @@
               ? "This package has been awarded. Check below for your team’s award."
               : "This package is not currently being shown.";
         var price = box.basePrice === null
-          ? "Base price not set"
-          : amountText(box.basePrice) + " GC base price";
+          ? "Not set"
+          : amountText(box.basePrice) + " GC";
 
         target.innerHTML =
           '<article class="docket">' +
-          '<div class="docket-top"><p class="package-number">BOX ' +
+          '<div class="docket-top"><p class="package-number">LOT ' +
           String(item.id).padStart(2, "0") + '</p><span class="package-status" data-status="' +
           box.status + '">' + status + "</span></div>" +
-          "<h3>Land 1</h3><p class=\"package-price\">" + price + "</p>" +
+          "<h3>" + escapeHtml(item.land) + '</h3><span class="price-label">Base price</span><p class="package-price">' + price + "</p>" +
           '<div class="contents-grid">' + houseItems +
           '<div class="content-item"><span>Land</span>Land 1</div>' +
           '<div class="content-item"><span>Factory</span>' + escapeHtml(item.factory) + "</div>" +
@@ -1111,5 +1112,9 @@
       }
     })();
   </script>
+  <aside id="round1-sales-ticker" class="sales-ticker" aria-label="Recent auction sales" hidden>
+    <span class="sales-ticker-track"></span>
+  </aside>
+  <script src="round1-fx.js"></script>
 </body>
 </html>
