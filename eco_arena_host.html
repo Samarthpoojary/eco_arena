@@ -131,18 +131,18 @@
       <section class="hero" aria-labelledby="pageTitle">
         <div class="hero-copy">
           <h1 id="pageTitle">Track every township.</h1>
-          <p id="heroDesc">Live SQLite-backed Round 2 host console: monitor all teams, population scores, shared marketplace listings, and trigger or resolve crises in real time.</p>
+          <p id="heroDesc">Host controls for Round 2 map access, manually published crisis choices, and activity/puzzle points. No automatic crisis effects or unconfirmed production rules are applied.</p>
         </div>
-        <div class="field-count" aria-label="Active teams">
-          <strong id="activeTeamCount">0</strong><span>active Round 2 teams</span>
+        <div class="field-count" aria-label="Unlocked Round 2 maps">
+          <strong id="activeTeamCount">0</strong><span>unlocked Round 2 maps</span>
         </div>
       </section>
 
-      <p class="notice" id="backendNotice"><strong>Backend connected:</strong> all teams, inventory, marketplace trades, crises, and scores persist in SQLite and sync across devices in real time.</p>
+      <p class="notice" id="backendNotice"><strong>Checking backend connection.</strong> Team data is shown only after host authentication.</p>
 
       <section id="hostAuthPanel" class="stage-panel" aria-labelledby="hostAuthTitle" hidden style="margin-bottom:16px">
         <h2 id="hostAuthTitle" style="margin:0 0 6px">Host sign-in required</h2>
-        <p style="margin:0 0 10px;color:var(--muted)">Enter the host passcode to view team townships, trigger crises, or reset Round 2 state.</p>
+        <p style="margin:0 0 10px;color:var(--muted)">Enter the host passcode to manage Round 2 access and organizer-entered records.</p>
         <form id="hostAuthForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input id="hostPasscode" type="password" autocomplete="current-password" placeholder="Enter host passcode" required style="padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text);min-width:220px">
           <button class="btn" type="submit">Sign in as Host</button>
@@ -161,14 +161,12 @@
         </div>
         <aside class="control-panel" aria-labelledby="controlsTitle">
           <h2 id="controlsTitle">Host actions</h2>
-          <p id="controlHint">Trigger a crisis event or reset Round 2 townships.</p>
+          <p id="controlHint">Reset Round 2 township state.</p>
           <div class="actions" style="flex-direction:column;align-items:stretch;gap:8px">
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <select id="crisisSelect" style="flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"></select>
-              <select id="crisisTarget" style="flex:1;min-width:120px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"><option value="all">All active teams</option></select>
+              <select id="resetTarget" style="flex:1;min-width:120px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"><option value="all">All active teams</option></select>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn" id="triggerCrisisBtn" type="button" disabled>Trigger crisis</button>
               <button class="btn danger" id="resetGame" data-command="reset-game" disabled>Reset all townships</button>
               <button class="btn ghost" id="hostSignOutBtn" type="button" hidden>Sign out</button>
             </div>
@@ -177,18 +175,62 @@
         </aside>
       </section>
 
+      <section class="stage-panel" id="hostAdminPanel" hidden style="margin:16px 0">
+        <h2>Round 2 map access</h2>
+        <p class="footnote">Host unlock controls map access, but a team without an awarded box stays on the generic blurred preview. Unlocking does not assign starting resources or build options.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Team</th><th scope="col">Box</th><th scope="col">Map access</th><th scope="col">Action</th></tr></thead>
+            <tbody id="accessRows"><tr><td colspan="4">Loading team access…</td></tr></tbody>
+          </table>
+        </div>
+
+        <h2 style="margin-top:24px">Manual crisis cards</h2>
+        <p class="footnote" id="crisisStatusNote">Crisis controls stay disabled until organizers approve the card names, choices, GC costs, and scores. No preset crisis data or automatic effects are active.</p>
+        <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+          <select id="crisisEditSelect" aria-label="Crisis card to edit" style="flex:1;min-width:190px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"></select>
+          <button class="btn ghost" id="saveCrisisConfig" type="button">Save costs and scores</button>
+        </div>
+        <div id="crisisEditor"></div>
+        <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">
+          <select id="crisisPublishSelect" aria-label="Crisis card to publish" style="flex:1;min-width:190px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"></select>
+          <select id="crisisTarget" aria-label="Teams to target" style="flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"><option value="all">All unlocked teams</option></select>
+          <label>Optional deadline <input id="crisisDeadline" type="datetime-local"></label>
+          <button class="btn" id="publishCrisisBtn" type="button">Publish crisis</button>
+        </div>
+        <div id="crisisRows"></div>
+
+        <h2 style="margin-top:24px">Activity and puzzle points</h2>
+        <p class="footnote">Entries are immutable audit records. Totals include only host-entered activity and puzzle points, not GC or crisis scores.</p>
+        <form id="pointsForm" class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+          <select id="pointsTeam" aria-label="Team" required style="min-width:160px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"></select>
+          <select id="pointsCategory" aria-label="Points category" required style="padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg-1);color:var(--text)"><option value="activity">Activity</option><option value="puzzle">Puzzle</option></select>
+          <input id="pointsLabel" aria-label="Activity or puzzle name" placeholder="Activity / puzzle" maxlength="160" required>
+          <input id="pointsValue" aria-label="Points" type="number" min="0" step="1" placeholder="Points" required style="width:100px">
+          <input id="pointsNote" aria-label="Audit note (optional)" placeholder="Note (optional)" maxlength="500">
+          <button class="btn" type="submit">Add points</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Team</th><th scope="col">Type</th><th scope="col">Entry</th><th scope="col">Points</th><th scope="col">Note</th></tr></thead>
+            <tbody id="pointsRows"><tr><td colspan="6">No point entries yet.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="feedback" id="adminFeedback" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="roster" aria-labelledby="rosterTitle">
         <div class="roster-head">
-          <h2 id="rosterTitle">Team roster &amp; leaderboard</h2>
+          <h2 id="rosterTitle">Team roster</h2>
           <p id="rosterSummary">Waiting for current map-game data.</p>
         </div>
         <div class="table-wrap">
           <table>
-            <caption>Live Round 2 team state persisted in SQLite</caption>
+            <caption>Current Round 2 team state</caption>
             <thead>
-              <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Box</th><th scope="col">GC</th><th scope="col">Pop / Score</th><th scope="col">Inventory &amp; Crises</th><th scope="col">Buildings</th></tr>
+              <tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Box</th><th scope="col">Map access</th><th scope="col">GC</th><th scope="col">Points</th><th scope="col">Inventory</th><th scope="col">Buildings</th></tr>
             </thead>
-            <tbody id="teamRows"><tr><td colspan="7">No live map-game state yet.</td></tr></tbody>
+            <tbody id="teamRows"><tr><td colspan="8">No live map-game state yet.</td></tr></tbody>
           </table>
         </div>
         <p class="footnote">All actions are validated and persisted server-side. See <a href="PROGRESS.md">project notes</a>.</p>
@@ -197,6 +239,7 @@
   </div>
 
   <script src="eco_arena_engine.js"></script>
+  <script src="eco_arena_config.js"></script>
   <script src="eco_arena_backend.js"></script>
 
   <script>
@@ -253,7 +296,7 @@
         state = null;
         stateSignature = '';
         $('rosterSummary').textContent = message;
-        $('teamRows').innerHTML = '<tr><td colspan="6">No current map-game data.</td></tr>';
+        $('teamRows').innerHTML = '<tr><td colspan="8">No current map-game data.</td></tr>';
         $('resetGame').disabled = true;
       }
       function showConnection(kind, heading, detail, summary) {
@@ -266,8 +309,8 @@
         $('phase').textContent = heading;
         $('stageDetail').textContent = detail;
         $('controlHint').textContent = kind === 'live'
-          ? 'Only the current map game’s existing reset action is available here.'
-          : 'Connect the current map game before sending an action.';
+          ? 'Manage team map access, manual crises, activity/puzzle points, and township resets.'
+          : 'Host sign-in and a live backend connection are required for administrative actions.';
         clearRoster(summary);
       }
       function renderTeams(s) {
@@ -368,15 +411,70 @@
       if (window.ECOArenaBackend && window.ECOArenaBackend.isAvailable()) {
         var backend = window.ECOArenaBackend;
         var currentOverview = null;
+        var crisisEditorSignature = '';
+        $('backendNotice').textContent = 'Connecting to the authenticated ECO ARENA backend.';
+
+        function renderCrisisEditor(force) {
+          var crisisId = $('crisisEditSelect').value;
+          var crisis = (currentOverview && currentOverview.crisisCatalog || []).filter(function (item) {
+            return item.id === crisisId;
+          })[0];
+          if (!crisis) {
+            $('crisisEditor').textContent = 'Choose a crisis card to edit.';
+            crisisEditorSignature = '';
+            return;
+          }
+          var signature = JSON.stringify(crisis);
+          if (!force && signature === crisisEditorSignature) return;
+          crisisEditorSignature = signature;
+          $('crisisEditor').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Option</th><th>GC cost</th><th>Hidden score / 10</th><th>Organiser trade-off note</th></tr></thead><tbody>' +
+            crisis.options.map(function (option) {
+              return '<tr><td>' + esc(option.label) + '</td>' +
+                '<td><input type="number" min="0" step="1" data-crisis-cost="' + esc(option.id) + '" value="' + number(option.gcCost) + '"></td>' +
+                '<td><input type="number" min="0" max="10" step="1" data-crisis-score="' + esc(option.id) + '" value="' + number(option.hiddenScore) + '"></td>' +
+                '<td>' + esc(option.tradeoff) + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
+          $('saveCrisisConfig').disabled = !!(currentOverview.crises || []).some(function (instance) {
+            return instance.crisisId === crisis.id && instance.status === 'open';
+          });
+        }
+
+        function renderCrisisRows(ov) {
+          $('crisisRows').innerHTML = (ov.crises || []).length ? ov.crises.map(function (instance) {
+            var targets = instance.targets.map(function (target) {
+              var answer = target.response
+                ? ' — ' + esc((instance.options.filter(function (option) { return option.id === target.response.optionId; })[0] || {}).label || target.response.optionId) +
+                  ' · ' + target.response.gcSpent + ' GC · hidden score ' + target.response.hiddenScore + '/10'
+                : ' — no choice submitted';
+              return '<li>' + esc(target.teamName) + answer +
+                (target.response ? ' · ' + new Date(target.response.selectedAt).toLocaleString() : '') + '</li>';
+            }).join('');
+            var deadline = instance.deadlineAt
+              ? 'Deadline: ' + new Date(instance.deadlineAt).toLocaleString()
+              : 'No deadline; choices close manually.';
+            var actions = '';
+            if (instance.status === 'open') {
+              actions = '<button class="btn ghost" type="button" data-crisis-close="' + instance.instanceId + '">Close choices</button>';
+            } else if (!instance.revealedAt) {
+              actions = '<button class="btn" type="button" data-crisis-reveal="' + instance.instanceId + '">Reveal scores to teams</button>';
+            } else {
+              actions = '<strong>Scores revealed</strong>';
+            }
+            return '<article class="card" style="margin:8px 0"><b>' + esc(instance.title) + '</b>' +
+              '<small>Published ' + new Date(instance.createdAt).toLocaleString() + ' · ' + deadline + ' · ' + instance.status + '</small>' +
+              '<ul class="team-list">' + targets + '</ul><div style="margin-top:8px">' + actions + '</div></article>';
+          }).join('') : '<div class="row">No crisis cards have been published.</div>';
+        }
 
         function renderBackendOverview(ov) {
           currentOverview = ov;
           var teams = ov.teams || [];
-          $('activeTeamCount').textContent = String(teams.length);
+          var unlockedCount = teams.filter(function (team) { return team.mapAccess && team.mapAccess.unlocked; }).length;
+          $('activeTeamCount').textContent = String(unlockedCount);
           showConnection('live',
-            teams.length ? (teams.length + ' active Round 2 team' + (teams.length === 1 ? '' : 's')) : 'Waiting for Round 2 teams',
+            unlockedCount ? (unlockedCount + ' unlocked Round 2 map' + (unlockedCount === 1 ? '' : 's')) : 'No Round 2 maps unlocked',
             'Shared market listings: ' + (ov.market ? ov.market.length : 0) + ' open · Last sync: ' + new Date(ov.updatedAt).toLocaleTimeString(),
-            teams.length ? ('Sorted by team order · Top score: ' + (ov.leaderboard && ov.leaderboard[0] ? ov.leaderboard[0].name + ' (' + ov.leaderboard[0].score + ' pts)' : '—')) : 'Teams appear here as soon as they open their box in Round 1.'
+            teams.length ? 'Team map access and organizer-entered point totals are shown below.' : 'Add teams in Round 1 before managing Round 2.'
           );
 
           var mktEl = $('marketSummary');
@@ -388,52 +486,91 @@
               : '<strong>Open market:</strong> No active listings.';
           }
 
-          var crisisSel = $('crisisSelect');
-          if (crisisSel && !crisisSel.options.length && ov.crisisCatalog) {
-            crisisSel.innerHTML = ov.crisisCatalog.map(function (c) {
-              return '<option value="' + esc(c.id) + '">' + esc(c.title) + ' (-' + c.scorePenalty + ' pts)</option>';
-            }).join('');
-          }
           var targetSel = $('crisisTarget');
           if (targetSel) {
             var prevVal = targetSel.value || 'all';
-            targetSel.innerHTML = '<option value="all">All active teams</option>' + teams.map(function (t) {
+            targetSel.innerHTML = '<option value="all">All unlocked teams</option>' + teams.filter(function (t) {
+              return t.mapAccess && t.mapAccess.unlocked;
+            }).map(function (t) {
               return '<option value="' + esc(t.teamId) + '">' + esc(t.name) + '</option>';
             }).join('');
-            targetSel.value = prevVal;
+            targetSel.value = Array.prototype.some.call(targetSel.options, function (option) { return option.value === prevVal; }) ? prevVal : 'all';
           }
 
-          $('triggerCrisisBtn').disabled = teams.length === 0;
-          $('resetGame').disabled = teams.length === 0;
+          function setOptions(select, options, selected, emptyLabel) {
+            select.innerHTML = options.length ? options.map(function (item) {
+              return '<option value="' + esc(item.id) + '">' + esc(item.title) + '</option>';
+            }).join('') : '<option value="">' + esc(emptyLabel) + '</option>';
+            if (selected && Array.prototype.some.call(select.options, function (option) { return option.value === selected; })) {
+              select.value = selected;
+            }
+          }
+          var selectedEdit = $('crisisEditSelect').value;
+          var selectedPublish = $('crisisPublishSelect').value;
+          setOptions($('crisisEditSelect'), ov.crisisCatalog || [], selectedEdit, 'No crisis cards');
+          setOptions($('crisisPublishSelect'), ov.crisisCatalog || [], selectedPublish, 'No crisis cards');
+          var hasCrisisCatalog = (ov.crisisCatalog || []).length > 0;
+          $('saveCrisisConfig').disabled = !hasCrisisCatalog;
+          $('publishCrisisBtn').disabled = !hasCrisisCatalog;
+          $('crisisStatusNote').textContent = hasCrisisCatalog
+            ? 'Edit option GC costs and hidden scores before publishing. Choices do not apply automatic effects. Without a deadline, choices remain open until the host closes them. Players never receive organiser trade-off notes.'
+            : 'Crisis controls stay disabled until organizers approve the card names, choices, GC costs, and scores. No preset crisis data or automatic effects are active.';
+          if (selectedEdit !== $('crisisEditSelect').value) crisisEditorSignature = '';
+          renderCrisisEditor(false);
+
+          var pointsTeam = $('pointsTeam');
+          var priorTeam = pointsTeam.value;
+          pointsTeam.innerHTML = teams.map(function (t) {
+            return '<option value="' + esc(t.teamId) + '">' + esc(t.name) + '</option>';
+          }).join('') || '<option value="">No teams</option>';
+          if (Array.prototype.some.call(pointsTeam.options, function (option) { return option.value === priorTeam; })) pointsTeam.value = priorTeam;
+
+          var resetTarget = $('resetTarget');
+          var priorReset = resetTarget.value || 'all';
+          resetTarget.innerHTML = '<option value="all">All active teams</option>' + teams.filter(function (t) {
+            return t.box && t.box.unlocked;
+          }).map(function (t) {
+            return '<option value="' + esc(t.teamId) + '">' + esc(t.name) + '</option>';
+          }).join('');
+          resetTarget.value = Array.prototype.some.call(resetTarget.options, function (option) { return option.value === priorReset; }) ? priorReset : 'all';
+          $('resetGame').disabled = !teams.some(function (team) { return team.box && team.box.unlocked; });
 
           if (!teams.length) {
-            $('teamRows').innerHTML = '<tr><td colspan="7">No teams have entered Round 2 yet. Award and open a box in Round 1 first.</td></tr>';
-            return;
-          }
-
-          $('teamRows').innerHTML = teams.map(function (t, idx) {
+            $('teamRows').innerHTML = '<tr><td colspan="8">No teams have been created in Round 1 yet.</td></tr>';
+          } else $('teamRows').innerHTML = teams.map(function (t, idx) {
             var invItems = Object.keys(t.inventory || {}).filter(function (k) { return t.inventory[k] > 0; });
             var invHtml = invItems.length
               ? '<ul class="team-list">' + invItems.map(function (k) { return '<li>' + esc(k) + ': ' + number(t.inventory[k]) + '</li>'; }).join('') + '</ul>'
               : '<span style="color:var(--muted)">Empty</span>';
-            var crisisHtml = (t.activeCrises && t.activeCrises.length)
-              ? '<div style="margin-top:6px;color:var(--coral);font-size:.76rem">⚠ ' + t.activeCrises.map(function (c) { return esc(c.title); }).join(', ') + '</div>'
-              : '';
             var bEntries = Object.keys(t.buildings || {});
             var bHtml = bEntries.length
               ? '<ul class="team-list">' + bEntries.map(function (plot) { return '<li>' + esc(t.buildings[plot]) + ' @ ' + esc(plot) + '</li>'; }).join('') + '</ul>'
               : '<span style="color:var(--muted)">None</span>';
-            var sc = t.scoring || { currentPopulation: 0, score: 0 };
             return '<tr>' +
               '<td class="number">' + (idx + 1) + '</td>' +
               '<td class="team-name">' + esc(t.name) + '<span class="team-kind">' + esc(t.teamId) + '</span></td>' +
-              '<td>Box ' + String(t.box.boxId).padStart(2, '0') + '<span class="team-kind">' + esc(t.box.factory || 'None') + ' · ' + esc(t.box.resource || 'None') + '</span></td>' +
+              '<td>' + (t.box ? 'Box ' + String(t.box.boxId).padStart(2, '0') + '<span class="team-kind">' + esc(t.box.factory || 'None') + ' · ' + esc(t.box.resource || 'None') + '</span>' : 'None awarded') + '</td>' +
+              '<td>' + (t.mapAccess && t.mapAccess.unlocked ? 'Unlocked' : 'Locked') + '</td>' +
               '<td class="coin">' + number(t.gc) + ' GC</td>' +
-              '<td class="coin">' + number(sc.currentPopulation) + ' pop<span class="team-kind">' + number(sc.score) + ' pts</span></td>' +
-              '<td>' + invHtml + crisisHtml + '</td>' +
+              '<td class="coin">' + number(t.points && t.points.total) + '</td>' +
+              '<td>' + invHtml + '</td>' +
               '<td>' + bHtml + '</td>' +
               '</tr>';
           }).join('');
+
+          $('accessRows').innerHTML = teams.length ? teams.map(function (team) {
+            var unlocked = Boolean(team.mapAccess && team.mapAccess.unlocked);
+            return '<tr><td>' + esc(team.name) + '<span class="team-kind">' + esc(team.teamId) + '</span></td>' +
+              '<td>' + (team.box ? 'Box ' + String(team.box.boxId).padStart(2, '0') + (team.box.unlocked ? ' · opened' : ' · unopened') : 'No award') + '</td>' +
+              '<td>' + (unlocked ? 'Unlocked' : 'Locked') + '</td>' +
+              '<td><button class="btn ' + (unlocked ? 'ghost' : '') + '" type="button" data-map-access="' + esc(team.teamId) + '" data-unlocked="' + (!unlocked) + '">' + (unlocked ? 'Lock map' : 'Unlock map') + '</button></td></tr>';
+          }).join('') : '<tr><td colspan="4">No teams available.</td></tr>';
+
+          renderCrisisRows(ov);
+          $('pointsRows').innerHTML = (ov.activityLedger || []).length ? ov.activityLedger.map(function (entry) {
+            return '<tr><td>' + new Date(entry.enteredAt).toLocaleString() + '</td><td>' + esc(entry.teamName) + '</td>' +
+              '<td>' + esc(entry.category) + '</td><td>' + esc(entry.label) + '</td><td class="coin">' + number(entry.points) + '</td><td>' + esc(entry.note) + '</td></tr>';
+          }).join('') : '<tr><td colspan="6">No point entries yet.</td></tr>';
         }
 
         var hostAuthPanel = $('hostAuthPanel');
@@ -441,12 +578,14 @@
         var hostPasscode = $('hostPasscode');
         var hostAuthFeedback = $('hostAuthFeedback');
         var hostStageLayout = $('hostStageLayout');
+        var hostAdminPanel = $('hostAdminPanel');
         var hostSignOutBtn = $('hostSignOutBtn');
         var eventsUnsub = null;
 
         function setHostAuthed(authed) {
           if (hostAuthPanel) hostAuthPanel.hidden = authed;
           if (hostStageLayout) hostStageLayout.hidden = !authed;
+          if (hostAdminPanel) hostAdminPanel.hidden = !authed;
           if (hostSignOutBtn) hostSignOutBtn.hidden = !authed;
         }
 
@@ -497,22 +636,83 @@
           });
         }
 
-        $('triggerCrisisBtn').addEventListener('click', function () {
-          var cId = $('crisisSelect').value;
-          var tId = $('crisisTarget').value || 'all';
-          if (!cId) return;
-          $('feedback').textContent = 'Triggering crisis…';
-          backend.triggerCrisis(cId, tId).then(function (res) {
-            $('feedback').textContent = 'Crisis triggered for ' + res.affectedTeams + ' team(s).';
-            return refreshHost();
+        function runAdminAction(request, successMessage) {
+          $('adminFeedback').textContent = 'Saving…';
+          return request.then(function () {
+            $('adminFeedback').textContent = successMessage;
+            return refreshHost().then(function () { return true; });
           }).catch(function (err) {
             if (err && (err.status === 401 || err.status === 403)) setHostAuthed(false);
-            $('feedback').textContent = err.message || 'Failed to trigger crisis.';
+            $('adminFeedback').textContent = (err && err.message) || 'The action failed.';
+            return false;
+          });
+        }
+
+        $('crisisEditSelect').addEventListener('change', function () {
+          crisisEditorSignature = '';
+          renderCrisisEditor(true);
+        });
+
+        $('saveCrisisConfig').addEventListener('click', function () {
+          var crisisId = $('crisisEditSelect').value;
+          if (!crisisId) return;
+          var options = (currentOverview.crisisCatalog || []).filter(function (item) { return item.id === crisisId; })[0].options.map(function (option) {
+            return {
+              id: option.id,
+              gcCost: Number($('[data-crisis-cost="' + option.id + '"]').value),
+              hiddenScore: Number($('[data-crisis-score="' + option.id + '"]').value)
+            };
+          });
+          runAdminAction(backend.configureCrisis(crisisId, options), 'Crisis costs and scores saved.');
+        });
+
+        $('publishCrisisBtn').addEventListener('click', function () {
+          var crisisId = $('crisisPublishSelect').value;
+          if (!crisisId) return;
+          var deadlineValue = $('crisisDeadline').value;
+          var deadline = deadlineValue ? new Date(deadlineValue).toISOString() : null;
+          runAdminAction(
+            backend.publishCrisis(crisisId, $('crisisTarget').value || 'all', deadline),
+            'Crisis published. No automatic effects were applied.'
+          );
+        });
+
+        hostAdminPanel.addEventListener('click', function (event) {
+          var button = event.target.closest('[data-map-access],[data-crisis-close],[data-crisis-reveal]');
+          if (!button) return;
+          if (button.dataset.mapAccess) {
+            runAdminAction(
+              backend.setRound2Access(button.dataset.mapAccess, button.dataset.unlocked === 'true'),
+              button.dataset.unlocked === 'true' ? 'Team map unlocked.' : 'Team map locked.'
+            );
+          } else if (button.dataset.crisisClose) {
+            runAdminAction(backend.closeCrisis(Number(button.dataset.crisisClose)), 'Crisis choices closed.');
+          } else if (button.dataset.crisisReveal) {
+            runAdminAction(backend.revealCrisis(Number(button.dataset.crisisReveal)), 'Crisis scores revealed to targeted teams.');
+          }
+        });
+
+        $('pointsForm').addEventListener('submit', function (event) {
+          event.preventDefault();
+          runAdminAction(
+            backend.addPoints(
+              $('pointsTeam').value,
+              $('pointsCategory').value,
+              $('pointsLabel').value,
+              Number($('pointsValue').value),
+              $('pointsNote').value
+            ),
+            'Points entry recorded.'
+          ).then(function (saved) {
+            if (!saved) return;
+            $('pointsLabel').value = '';
+            $('pointsValue').value = '';
+            $('pointsNote').value = '';
           });
         });
 
         $('resetGame').addEventListener('click', function () {
-          var tId = $('crisisTarget').value || 'all';
+          var tId = $('resetTarget').value || 'all';
           var label = tId === 'all' ? 'ALL active Round 2 teams' : tId;
           if (!window.confirm('Reset Round 2 township state for ' + label + '?')) return;
           $('feedback').textContent = 'Resetting…';
@@ -527,17 +727,20 @@
 
         setHostAuthed(false);
         backend.fetchAuthSession().then(function (sess) {
+          $('backendNotice').textContent = 'Backend connected. Round 2 access and crisis choices are host-controlled; activity and puzzle points are entered manually. No automatic crisis effects or production rules are active.';
           if (sess && sess.authenticated && sess.role === 'host') {
             startHostConsole();
           } else {
             showConnection('disconnected', 'Host sign-in required', 'Enter the host passcode above.', 'Host authentication required.');
           }
         }).catch(function (err) {
+          $('backendNotice').textContent = 'Backend unavailable. No team state is being shown; restore the server connection before using the host console.';
           showConnection('disconnected', 'Backend unreachable', (err && err.message) || 'Check server status.', 'Could not check session.');
         });
         return;
       }
 
+      $('backendNotice').textContent = 'Local browser prototype mode. This view is not authenticated or durable; use the backend-connected host console for real team data.';
       document.querySelectorAll('[data-command]').forEach(function (button) {
         button.addEventListener('click', function () {
           if (!state || pendingCommand) return;

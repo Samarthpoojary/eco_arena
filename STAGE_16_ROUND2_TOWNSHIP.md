@@ -1,7 +1,7 @@
 # Stage 16 — Round 2 township (team-only map)
 
 Date: 2026-12-07
-Status: IN PROGRESS (Stages A–D test refresh complete; gameplay-rule and deployment work pending)
+Status: IN PROGRESS (Stages A–D complete; deployment readiness prepared; live release blocked)
 
 Rules for this build: one stage at a time; Round 1 is integrated only as needed for authenticated access; backend authentication and persistence are implemented; unconfirmed recipes, rates, prices, starting resources, crisis effects, and scoring stay inactive or provisional.
 
@@ -140,7 +140,7 @@ Add living-city animations, visual polish, and diegetic UI enhancements to the R
 Stage 6 — Backend integration handoff/documentation.
 
 ## Stage 6 — Backend integration and cross-device synchronization
-Status: IN PROGRESS (Stages A–C complete; Stage D integration-test refresh complete; game-rule and deployment work pending)
+Status: IN PROGRESS (Stages A–D complete; deployment readiness prepared; live release blocked)
 
 ### Stage A — Workspace reconciliation & rule cleanup (complete)
 - Backed up pre-Stage-A local changes to scratch (`local_changes.patch` + file copies).
@@ -161,7 +161,7 @@ Status: IN PROGRESS (Stages A–C complete; Stage D integration-test refresh com
 - Gated/loading, signed-out, locked, and connection-error states retain the blurred generic preview. Revalidation clears in-memory private state and the host bridge snapshot before checking access; the map also revalidates on tab visibility, authentication/auction events (including while gated), relevant team events, and event-stream reconnects.
 - New townships and host resets start empty (`GC: 0`, empty inventory/buildings) rather than receiving invented starter resources or buildings. The player session no longer returns the global leaderboard. Production is inactive in the map and its API returns HTTP 409 until organizers confirm recipes, amounts, and timing. Recipe data remains empty; scoring remains inactive/display-only.
 - Verification: `stageC-backend.test.js` passed 21 HTTP assertions on a temporary SQLite DB, including sign-in, locked/opened boxes, empty initialization, server-validated build and market persistence, forged client-state/team IDs, cross-team access denial, leaderboard omission, and state/history persistence after server restart. `stageB-auth.test.js` passed 41 assertions; `round2-handoff.test.js` passed 17 assertions. Browser checks against a separate temporary backend verified Alpha-to-Beta session switching (old map cleared while Beta was locked, then Beta's map automatically loaded after box opening), the Build panel and display-only population range, and inactive production. Signed-out, locked, and simulated connection-error states retained a `blur(2px)` canvas and no team HUD; retry returned to the signed-out state. JavaScript syntax and inline-script parsing passed.
-- Remaining: organizer-confirmed starting resources are absent, so new teams have no GC or inventory and cannot build/trade until an approved funding/setup rule exists. Existing displayed/server-enforced build costs remain prototype defaults and still need organizer confirmation. Stage D's test-contract refresh is now recorded below; game-rule and deployment work remains pending.
+- Remaining: organizer-confirmed starting resources are absent, so new teams have no GC or inventory. Build costs are now unconfigured and build actions stay disabled until organizers approve them. Recipe, production, crisis, and scoring rules remain inactive. Deployment preparation is recorded below; a live HTTPS deployment and durable-disk verification remain blocked.
 
 ### Stage D — Current-contract backend integration test (complete for this task)
 - Replaced the obsolete `X-Eco-Session` test flow in `stage6-backend.test.js` with an HTTP client that retains server-issued cookies, sends the HttpOnly `eco_session` cookie and matching `X-CSRF-Token`, checks CSRF and same-origin rejection, and never expects raw session tokens in JSON.
@@ -170,12 +170,12 @@ Status: IN PROGRESS (Stages A–C complete; Stage D integration-test refresh com
 - `node stage6-backend.test.js` passed 57 assertions using a temporary SQLite database; its temporary DB directory is removed in `finally`. The test also checks the health endpoint and Round 1 SSE notification.
 - Regression run: `node stageB-auth.test.js` passed 41 assertions; `node stageC-backend.test.js` passed 21 assertions; `node round2-handoff.test.js` passed 17 assertions. JavaScript syntax checks passed.
 - Same-browser browser flow against a separate temporary backend: host signed in, opened Round 1, created a team and code, recorded a Box 01 award, and player signed in, opened the box, then loaded only that team's unblurred Round 2 map (GC 0). Temporary DB/server were cleaned up.
-- Browser limitation found: `eco_arena_auction_host.html` and `eco_arena_auction.html` still show static “Local/Same-browser prototype” and local-storage/non-secure-code notices even while the backend is connected. The workflow worked, but this copy is misleading and was not changed in this test-only task. Browser coverage used one browser profile and loopback HTTP; separate-device behavior and production TLS/Secure-cookie deployment were not checked.
+- Historical browser limitation (resolved during deployment readiness below): the host page showed a stale local-storage/prototype footer while connected to the backend. The footer was removed, and the map's stale “sample boxes are not final” banner was replaced with an explicit inactive-rules notice. Browser coverage still uses loopback HTTP; public TLS, real-provider cookies, and separate-device behavior remain unverified.
 
-### Remaining gameplay-rule and deployment work (not started)
+### Remaining gameplay-rule and live-deployment blockers
 - Activate production only after organizers confirm recipes, outputs, rates, and timing.
 - Implement crisis effects and scoring only after organizers confirm those rules.
-- Complete any remaining deployment/live-browser checks without exposing cross-team private map state.
+- No live deployment was performed. Verify HTTPS, production cookies, custom-domain CORS, provider disk durability, and backup/restore before release.
 
 ## Integration follow-up (2026-12-09; pre-Stage-B baseline at c7553bd)
 
@@ -199,3 +199,87 @@ Status: IN PROGRESS (Stages A–C complete; Stage D integration-test refresh com
 - Browser test with a mock handoff covered provider missing (real local fallback), checking/loading (pending session), signed-out, missing box, locked box, and valid unlocked team. All denied/loading states had a visible blurred map, correct status card, no action controls, and no test private team name. The valid state was unblurred and showed only the authorized test team. No page errors occurred after the lane fix.
 - Static source checks confirmed map `ready` derives the only team from the handoff, player-facing Reset/rank controls are absent from the active map UI, and host-only map Reset remains.
 - Backend-issued valid/expired sessions, Round 1 open/closed state, API responses, and actual backend network failures were not exercised in this frontend-only checkpoint; the browser test's backend states were mocked. Stage B tests and limitations are documented above.
+
+## Deployment readiness (2026-12-09; prepared, not deployed)
+
+### Changes
+- Added `package.json` with Node `>=24.18.0 <25`, `npm start`, `npm run build`, and the handoff/Stage B–E test commands. Added `netlify.toml` to publish only `dist/` and set Netlify's build Node version to `24.18.0`.
+- Added `scripts/build-frontend.js`, which creates a static artifact containing only the active HTML/JavaScript frontend files and a generated public `eco_arena_config.js`. The frontend API origin comes from `ECO_ARENA_API_BASE_URL`; Netlify builds require an absolute HTTPS origin and fail if it is missing. Local development may leave it empty for same-origin use or set a loopback API origin.
+- Updated `eco_arena_backend.js` to send credentialed cross-origin requests and credentialed event streams, obtaining the CSRF token from the authenticated session endpoint before Round 2 requests.
+- Updated `server.js` with exact-origin credentialed CORS/preflight handling, production `Secure` session/CSRF cookies, production startup checks for `ECO_HOST_CODE`, `ECO_ALLOWED_ORIGINS`, and an absolute `ECO_DB_PATH`, and production API-only mode. The server binds to `0.0.0.0` and uses the platform-provided `PORT`. Production checks cannot prove that the configured DB path is actually mounted on durable storage.
+- Removed unconfirmed engine build costs; client build controls are disabled and the server rejects builds until costs are configured. Starting resources remain zero/empty; production, recipes, crisis effects, and scoring remain inactive. Removed stale host local-storage/prototype footer copy and replaced the map's outdated sample-box banner with a clear inactive-rules notice.
+- Added deployment-client and CORS/startup regression assertions in `stageE-deployment.test.js`, `stageB-auth.test.js`, `stageC-backend.test.js`, and `stage6-backend.test.js`.
+
+Files changed (18):
+- Runtime/deployment: `.gitignore`, `package.json`, `netlify.toml`, `eco_arena_config.js`, `scripts/build-frontend.js`
+- Backend/rules/UI: `server.js`, `eco_arena_backend.js`, `eco_arena_engine.js`, `eco_arena.html`, `eco_arena_auction.html`, `eco_arena_auction_host.html`, `eco_arena_host.html`
+- Tests: `stageB-auth.test.js`, `stageC-backend.test.js`, `stage6-backend.test.js`, `stageE-deployment.test.js`
+- Documentation: `PROGRESS.md`, `STAGE_16_ROUND2_TOWNSHIP.md`
+
+### Recommended hosting layout
+- Publish only `dist/` as a Netlify static site.
+- Run `node server.js` (or `npm start`) as a separate Render Node web service. Node includes the built-in `node:sqlite` module (added in Node 22.5); Node 24.18 runs the backend and tests here. `node:sqlite` is still experimental in the Node 24 line; no native SQLite package is required.
+- Attach a paid Render persistent disk mounted at `/var/data`, set `ECO_DB_PATH=/var/data/eco_arena.db`, and run a single service instance. Render's default filesystem is ephemeral; only paths under the disk mount survive restarts/deploys. Disk-backed services cannot scale to multiple instances and deployments incur a brief service interruption. Use tested database backup/restore procedures; no live backup/restore was verified.
+- Use same-site custom domains such as `https://arena.example.com` and `https://api.example.com`. Render can issue/renew TLS certificates and redirect custom-domain HTTP to HTTPS. The API cookie uses `SameSite=Lax`; same-site subdomains avoid relying on cross-site third-party cookies. Netlify's default `netlify.app` origin and Render's `onrender.com` origin are different sites and may have cookies blocked by browsers.
+
+### Required environment configuration
+Backend service:
+- `NODE_ENV=production`
+- `ECO_HOST_CODE` — required host passcode; set only in the backend provider's secret store, never in Netlify or browser config.
+- `ECO_ALLOWED_ORIGINS=https://arena.example.com` — exact frontend origin(s), comma-separated only if additional origins are approved.
+- `ECO_DB_PATH=/var/data/eco_arena.db` — absolute path inside the configured persistent disk mount.
+- `PORT` — supplied by Render; do not hard-code a production port.
+
+Netlify build:
+- `NODE_VERSION=24.18.0` (also set in `netlify.toml`).
+- `ECO_ARENA_API_BASE_URL=https://api.example.com` — public API origin, not a credential or secret; the production build rejects a missing, non-HTTPS, or non-origin value.
+
+The browser receives only the API base URL. Session tokens remain in HttpOnly cookies; the CSRF value is used as a request header and host secrets remain server-side. CORS allows only configured origins with credentials, not `*`. Round 1 remains closed by default.
+
+### Verification and limitations
+- `npm test` passed: handoff 17 assertions; Stage B 49 HTTP assertions; Stage C 22 assertions; Stage D 60 integration assertions; Stage E 9 deployment-client assertions. Tests use temporary SQLite databases and clean their test data.
+- `NETLIFY=true ECO_ARENA_API_BASE_URL=https://api.example.test npm run build` passed and emitted a static artifact with the configured HTTPS origin. A Netlify-mode build without `ECO_ARENA_API_BASE_URL` failed as expected before producing an artifact.
+- Loopback split-origin browser check used static frontend `http://127.0.0.1:18841`, API `http://127.0.0.1:18840`, a temporary SQLite DB outside the repository, and a test-only host code. Host sign-in showed Round 1 closed initially; host opened it, created a team/code, awarded Box 01, and the player signed in, opened the box, and loaded that team's unblurred map (canvas filter `none`, GC 0). After restarting the backend with the same DB, the player's opened-box award still loaded and the map was unblurred. This verified local cross-origin credentials/CORS and application data persistence, not public HTTPS or disk durability on Render.
+- In the same browser run, signed-out and backend-unavailable states displayed the generic map with `blur(2px)` and no team name/private HUD. Locked-state and cross-team read/write checks are also covered by the Stage C/D browser/integration tests; the live-browser setup did not use a second device.
+- Browser UI checks found no local-prototype/local-storage warning in backend-connected Round 1/map views; the host's stale footer was removed and the map now lists inactive rules explicitly.
+- No actual Netlify/Render service, custom domain, public TLS, Secure cookie, production environment secret, separate-device session, live persistent disk, or recovery-from-backup was exercised. The Netlify build used the documentation-only `api.example.test` origin. This is not a full security audit.
+- No SQLite DB, WAL, SHM, credentials, or test data were added to Git. No commit or push was made; the recovery stash was preserved.
+
+## Round 2 host controls and traffic follow-up (2026-12-09)
+
+### Changes
+- Added host-only, per-team Round 2 map lock/unlock controls. The backend verifies host role and the requested team; locked maps do not expose private state. A host unlock can expose an empty map for a team with no awarded box, but it does not add a box, starting resources, buildings, or build options.
+- Added host-side crisis administration and manual choice support. The unverified preset content used during the initial implementation was later removed and crisis actions were disabled; no crisis card is currently available to publish. The exact card data must be confirmed by organizers first.
+- Added manual activity/puzzle point entry as an append-only audit ledger with team totals. These points remain separate from GC and crisis scores.
+- Removed the player map History button while retaining backend `history` state. Fixed the Round 2 handoff to carry authenticated session points, crisis choices, and market data through to the map; before this fix, the map rejected otherwise-valid backend sessions when these required fields were omitted by the handoff.
+- Improved circular-road following distance, avoided redundant car rendering, capped device-pixel ratio at 2, and pause animation while the page is hidden. These reduce identified collision/rendering costs; constant frame rate is not guaranteed.
+- Corrected the host summary label and hint to describe unlocked maps and the available host controls.
+
+### Verification
+- Earlier manual browser check against a temporary SQLite backend on loopback HTTP verified host sign-in, team setup, Round 1 opening, a Box 01 award, per-team map access, and manual points. Crisis publication in that earlier run used unverified preset content and is not representative of the current disabled-crisis behavior.
+- Alpha signed in through the Round 1 UI, opened its awarded box, and loaded its host-unlocked Round 2 map. The map was unblurred, showed the team and its points, and had no History button. The host overview showed the matching point ledger.
+- Beta signed in and loaded only its host-unlocked empty map: it showed no box, GC 0, points 0, and no build options. It did not show Alpha's name, award, or point entry.
+- Locked and signed-out states showed the generic preview with canvas `blur(2px)` and no private team HUD. Aborting the session API request while keeping the page server available produced the connection-error preview with the same blur. The awarded Alpha map showed canvas filter `none` after access was confirmed.
+- Before the crisis-content correction, `npm test` passed: handoff 18 assertions; traffic 18,601 assertions; Stage B 51 HTTP assertions; Stage C 25 backend assertions; Stage D 86 integration assertions; Stage E 13 deployment assertions. The current retest results after disabling unverified crisis content are recorded below.
+- All browser records used a temporary test DB and test-only team/host codes; the backend was stopped and the temporary test directory was removed after verification. Existing workspace SQLite files remain ignored and untouched. No DB, WAL, SHM, credentials, or test data were added to Git.
+
+### Remaining limitations
+- Browser verification was local loopback HTTP, not public HTTPS or a separate device. It did not profile FPS across devices or certify a constant frame rate. The traffic tests validate lane spacing but are not a device performance benchmark.
+- Crisis content and actions stay disabled until organizers approve exact card names, choices, GC costs, and hidden scores. The supplied rules brief does not contain those details.
+- Card 20's “all five land types” wording remains a flagged organizer mismatch; no five-land-type map was introduced. No initial resources, build costs, recipes, production, crisis effects, or scoring rules were invented.
+- This work is not a full security audit. Production TLS, public cookie behavior, live persistent-disk durability, and cross-device behavior remain unverified. At this original follow-up checkpoint, no deploy, commit, or push had been performed.
+
+### Official platform/runtime references
+- [Node.js `node:sqlite` documentation](https://nodejs.org/api/sqlite.html)
+- [Render Node.js version selection](https://render.com/docs/node-version)
+- [Render web services](https://render.com/docs/web-services)
+- [Render persistent disks and limitations](https://render.com/docs/disks)
+- [Render custom domains and TLS](https://render.com/docs/custom-domains)
+- [Netlify build environment variables](https://docs.netlify.com/build/configure-builds/environment-variables/)
+
+## Final status review (2026-12-10)
+
+- Runtime crisis presets were removed. Normal server startup initializes no crisis definitions; host/player APIs expose an empty crisis catalog and reject crisis actions until approved data is supplied. The UI explains why crisis controls are unavailable. Stage D retains lifecycle coverage only through explicitly injected test fixtures, and verifies that a normal configuration hides and rejects them.
+- `npm test` passed: handoff 18 assertions; traffic 18,601; Stage B 51; Stage C 25; Stage D 88; Stage E 13. `npm run build` passed with local API origin `http://127.0.0.1:8793`; JavaScript syntax checks and `git diff --check` passed.
+- [Current stage and remaining work](CURRENT_STAGE.md) lists the feature groups and release blockers. Live public HTTPS and the no-box visual state were not re-tested in a browser during this final status pass.
+- No SQLite database, WAL/SHM files, credentials, or test data are included. The recovery stash remains unchanged. No deployment was performed.

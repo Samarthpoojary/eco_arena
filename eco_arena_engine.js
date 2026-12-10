@@ -12,15 +12,13 @@
   "use strict";
 
   var CURRENCY = "GC";
-  var FACTORY_COST = 45;
-  var SOURCE_COST = 25;
 
   var HOUSE_TIERS = [
-    { tier: 1, key: "h0", name: "House Tier 1", range: "2-5", minPop: 2, maxPop: 5, cost: 10 },
-    { tier: 2, key: "h1", name: "House Tier 2", range: "5-15", minPop: 5, maxPop: 15, cost: 20 },
-    { tier: 3, key: "h2", name: "House Tier 3", range: "15-40", minPop: 15, maxPop: 40, cost: 35 },
-    { tier: 4, key: "h3", name: "House Tier 4", range: "50-150", minPop: 50, maxPop: 150, cost: 55 },
-    { tier: 5, key: "h4", name: "House Tier 5", range: "150-300", minPop: 150, maxPop: 300, cost: 80 }
+    { tier: 1, key: "h0", name: "House Tier 1", range: "2-5", minPop: 2, maxPop: 5 },
+    { tier: 2, key: "h1", name: "House Tier 2", range: "5-15", minPop: 5, maxPop: 15 },
+    { tier: 3, key: "h2", name: "House Tier 3", range: "15-40", minPop: 15, maxPop: 40 },
+    { tier: 4, key: "h3", name: "House Tier 4", range: "50-150", minPop: 50, maxPop: 150 },
+    { tier: 5, key: "h4", name: "House Tier 5", range: "150-300", minPop: 150, maxPop: 300 }
   ];
 
   var BOXES = [
@@ -103,17 +101,17 @@
     var list = HOUSE_TIERS.filter(function (h) {
       return tiers.indexOf(h.tier) !== -1;
     }).map(function (h) {
-      return { k: h.key, n: h.name, gc: h.cost, pop: h.range };
+      return { k: h.key, n: h.name, gc: null, pop: h.range };
     });
     if (box && box.factory) {
       list.push({
         k: "f",
         n: box.factory + (box.factory === "Hospital" ? " (facility)" : " factory"),
-        gc: FACTORY_COST
+        gc: null
       });
     }
     if (box && box.resource) {
-      list.push({ k: "s", n: box.resource + " resource", gc: SOURCE_COST });
+      list.push({ k: "s", n: box.resource + " resource", gc: null });
     }
     return list;
   }
@@ -145,6 +143,7 @@
     if (buildings[plotId]) return "That plot is taken";
     var builtKinds = Object.keys(buildings).map(function (p) { return buildings[p]; });
     if (builtKinds.indexOf(kind) !== -1) return "The box holds only one of this building";
+    if (!Number.isSafeInteger(opt.gc) || opt.gc < 0) return "Build costs are not confirmed";
     if (township.gc < opt.gc) return "Not enough GC";
     return null;
   }
@@ -174,8 +173,6 @@
 
   return {
     CURRENCY: CURRENCY,
-    FACTORY_COST: FACTORY_COST,
-    SOURCE_COST: SOURCE_COST,
     HOUSE_TIERS: HOUSE_TIERS,
     BOXES: BOXES,
     RECIPES: RECIPES,

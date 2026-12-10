@@ -14,8 +14,8 @@ let r=await H.getSession();eq(r.status,'locked','locked');eq(r.box.factory,'Pape
 R1.openAwardedBox(id);r=await H.getSession();eq(r.status,'ready','ready');eq(r.box.items.length,8,'8 items');eq(r.box.items[4].populationRange,'150-300','tier5 range');
 eq(r.box.items[6].recipe,null,'no recipe invented');eq(r.box.items[7].classification,'unconfirmed','resource unconfirmed');eq(r.team.name,'Green Squad','team');
 eq(H.compareWithGuide([{boxId:7,factory:'Paper',resource:'Cotton'},{boxId:9,factory:'Oil',resource:'Sheep farm'}]).length,1,'conflict recorded');
-H.setProvider({source:'backend',getCurrentTeam:()=>Promise.resolve({id:'b1',name:'Backend Team'}),getAwardedBox:()=>({boxId:1,land:'Land 1',houseTiers:[1,2,3,4,5],factory:'Dairy',resource:'Bamboo',unlocked:true}),getSavedState:()=>({x:1})});
-r=await H.getSession();eq([r.status,r.source,r.saved.x],['ready','backend',1],'backend provider');
+H.setProvider({source:'backend',getCurrentTeam:()=>Promise.resolve({id:'b1',name:'Backend Team'}),getAwardedBox:()=>({boxId:1,land:'Land 1',houseTiers:[1,2,3,4,5],factory:'Dairy',resource:'Bamboo',unlocked:true}),getSavedState:()=>({x:1}),getSessionExtras:()=>({points:{total:3,entries:[]},crises:[],market:[{id:2}]})});
+r=await H.getSession();eq([r.status,r.source,r.saved.x],['ready','backend',1],'backend provider');eq([r.points.total,r.crises.length,r.market[0].id],[3,0,2],'backend session extras forwarded');
 H.setProvider({source:'backend',getCurrentTeam:()=>null,getAwardedBox:()=>null,getSavedState:()=>null});
 eq((await H.getSession()).status,'no-team','invalid or expired backend session');
 H.setProvider({source:'backend',getCurrentTeam:()=>Promise.reject(new Error('Session service unavailable')),getAwardedBox:()=>null,getSavedState:()=>null});

@@ -30,6 +30,19 @@
     cachedCsrfToken = token || "";
   }
 
+  function getApiBaseUrl() {
+    var configured = root.ECOArenaConfig && root.ECOArenaConfig.apiBaseUrl;
+    var baseUrl = typeof configured === "string" ? configured.trim() : "";
+    if (!baseUrl && root.location) baseUrl = root.location.origin;
+    return String(baseUrl || "").replace(/\/+$/, "");
+  }
+
+  function apiUrl(path) {
+    var value = String(path || "");
+    if (/^https?:\/\//i.test(value)) return value;
+    return getApiBaseUrl() + (value.charAt(0) === "/" ? value : "/" + value);
+  }
+
   function isAvailable() {
     return typeof root.fetch === "function" &&
       root.location &&
@@ -45,14 +58,14 @@
     }
     var opts = {
       method: upper,
-      credentials: "same-origin",
+      credentials: "include",
       headers: headers
     };
     if (body !== undefined) {
       headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
     }
-    return root.fetch(url, opts).then(function (res) {
+    return root.fetch(apiUrl(url), opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) {
           var err = new Error((data && data.error) || ("Request failed (" + res.status + ")"));
@@ -74,7 +87,7 @@
 
     function connect() {
       if (closed) return;
-      es = new root.EventSource("/api/events");
+      es = new root.EventSource(apiUrl("/api/events"), { withCredentials: true });
       es.addEventListener("open", function () {
         if (onStatus) onStatus("connected");
       });
@@ -102,14 +115,19 @@
   }
 
   function fetchRound2Session() {
-    return request("GET", "/api/round2/session").then(function (s) {
-      cachedSession = s;
-      return s;
+    return request("GET", "/api/auth/session").then(function (auth) {
+      if (auth && auth.csrfToken) setCsrfToken(auth.csrfToken);
+      else if (auth && !auth.authenticated) setCsrfToken("");
+      return request("GET", "/api/round2/session").then(function (s) {
+        cachedSession = s;
+        return s;
+      });
     });
   }
 
   var backend = {
     isAvailable: isAvailable,
+    getApiBaseUrl: getApiBaseUrl,
     getCsrfToken: getCsrfToken,
     request: request,
     subscribeEvents: subscribeEvents,
@@ -192,10 +210,41 @@
     crisisResolve: function (teamCrisisId, optionIndex) {
       return request("POST", "/api/round2/crisis/resolve", { teamCrisisId: teamCrisisId, optionIndex: optionIndex });
     },
+    chooseCrisisOption: function (instanceId, optionId) {
+      return request("POST", "/api/round2/crisis/choose", { instanceId: instanceId, optionId: optionId });
+    },
     resetTownship: function () { return request("POST", "/api/round2/reset"); },
 
     // Host Console
     fetchHostOverview: function () { return request("GET", "/api/host/overview"); },
+    setRound2Access: function (teamId, unlocked) {
+      return request("POST", "/api/host/round2/access", { teamId: teamId, unlocked: Boolean(unlocked) });
+    },
+    configureCrisis: function (crisisId, options) {
+      return request("POST", "/api/host/crisis/configure", { crisisId: crisisId, options: options });
+    },
+    publishCrisis: function (crisisId, teamId, deadlineAt) {
+      return request("POST", "/api/host/crisis/publish", {
+        crisisId: crisisId,
+        teamId: teamId || "all",
+        deadlineAt: deadlineAt || null
+      });
+    },
+    closeCrisis: function (instanceId) {
+      return request("POST", "/api/host/crisis/close", { instanceId: instanceId });
+    },
+    revealCrisis: function (instanceId) {
+      return request("POST", "/api/host/crisis/reveal", { instanceId: instanceId });
+    },
+    addPoints: function (teamId, category, label, points, note) {
+      return request("POST", "/api/host/points", {
+        teamId: teamId,
+        category: category,
+        label: label,
+        points: points,
+        note: note || ""
+      });
+    },
     triggerCrisis: function (crisisId, teamId) {
       return request("POST", "/api/host/crisis/trigger", { crisisId: crisisId, teamId: teamId || "all" });
     },
@@ -217,9 +266,19 @@
         var p = cachedSession ? Promise.resolve(cachedSession) : fetchRound2Session();
         return p.then(function (s) { return s.box || null; });
       },
+      getMapAccess: function () {
+        var p = cachedSession ? Promise.resolve(cachedSession) : fetchRound2Session();
+        return p.then(function (s) { return s.mapAccess || { unlocked: false }; });
+      },
       getSavedState: function () {
         var p = cachedSession ? Promise.resolve(cachedSession) : fetchRound2Session();
         return p.then(function (s) { return s.saved || null; });
+      },
+      getSessionExtras: function () {
+        var p = cachedSession ? Promise.resolve(cachedSession) : fetchRound2Session();
+        return p.then(function (s) {
+          return { points: s.points, crises: s.crises, market: s.market };
+        });
       },
       getRecipe: function (factory) {
         return root.ECOArenaEngine ? root.ECOArenaEngine.getRecipe(factory) : null;

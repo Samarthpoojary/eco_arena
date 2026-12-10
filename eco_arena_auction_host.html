@@ -360,8 +360,6 @@
     th { color: var(--muted); font-size: 11px; font-weight: 500; }
     td { font-size: 12px; line-height: 1.4; }
     td:first-child { color: var(--brass); font: 600 12px "JetBrains Mono", monospace; }
-    .footer-note { margin: 20px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
-
     @media (max-width: 960px) {
       .workbench { grid-template-columns: minmax(0, 1fr); }
       .roster-list { max-height: 520px; }
@@ -399,9 +397,9 @@
           <h1>Physical auction</h1>
           <p class="intro">Show one package at a time, then record the result after bidding in the room. This page does not collect bids.</p>
         </div>
-        <div class="prototype-label">
-          <strong>Local prototype only</strong>
-          Same browser profile and origin only. Team codes are not secure authentication; this is not a backend and does not sync devices.
+        <div class="prototype-label" id="deployment-notice">
+          <strong id="deployment-notice-title">Checking backend connection</strong>
+          <span id="deployment-notice-copy">Host controls and Round 1 state require the ECO ARENA backend.</span>
         </div>
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
@@ -504,7 +502,7 @@
               </div>
               <button id="save-team-target" class="mini-button" type="button">Save target</button>
             </div>
-            <p class="team-target-note">The target is informational only and does not limit Add team. Issue each saved team a unique demo code for player sign-in; codes stay in this browser’s local storage.</p>
+            <p class="team-target-note" id="team-code-note">The target is informational only and does not limit the roster. Treat host-issued team sign-in codes as private and share them only with the assigned team.</p>
             <div class="roster-progress">
               <div class="roster-progress-meta">
                 <span>Roster progress</span>
@@ -551,7 +549,6 @@
         </div>
         <div id="history-list" class="history-list"></div>
       </section>
-      <p class="footer-note">Local storage is temporary and can be cleared by the browser. Use one host tab for this prototype. The separate current-map game and its host console are not connected to this Round 1 desk.</p>
     </main>
   </div>
 
@@ -568,6 +565,7 @@
   <div id="copy-toast" class="toast-copy" role="status" aria-live="polite" hidden>Copied ✓</div>
 
   <script src="eco_arena_round1.js"></script>
+  <script src="eco_arena_config.js"></script>
   <script src="eco_arena_backend.js"></script>
   <script>
     (function () {
@@ -625,8 +623,15 @@
       var availabilityText = document.getElementById("availability-text");
       var toggleRound1Btn = document.getElementById("toggle-round1-btn");
       var hostSignOutBtn = document.getElementById("host-signout-btn");
+      var deploymentNoticeTitle = document.getElementById("deployment-notice-title");
+      var deploymentNoticeCopy = document.getElementById("deployment-notice-copy");
       var hostAuthenticated = false;
       var eventsUnsub = null;
+
+      function setDeploymentNotice(title, copy) {
+        deploymentNoticeTitle.textContent = title;
+        deploymentNoticeCopy.textContent = copy;
+      }
 
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, function (character) {
@@ -1429,16 +1434,22 @@
       }
 
       if (useBackend) {
+        setDeploymentNotice("Connecting to backend", "Host authentication and Round 1 controls require the ECO ARENA server.");
         setHostAuthState(false);
         syncAvailabilityUI();
         backend.fetchAuthSession().then(function (sess) {
+          setDeploymentNotice("Backend connected", "Team codes are server-managed. Keep them private and distribute them only to the assigned team.");
           if (sess && sess.authenticated && sess.role === "host") {
             startHostBackendSession();
           } else {
             announce("Sign in with the host passcode to open Round 1.", "");
           }
-        }).catch(showError);
+        }).catch(function (error) {
+          setDeploymentNotice("Backend unavailable", "Host actions and player access controls are unavailable until the server connection is restored.");
+          showError(error);
+        });
       } else {
+        setDeploymentNotice("Local prototype only", "This browser-local fallback is not suitable for real team credentials or cross-device use.");
         try {
           state = api.read();
           render();

@@ -53,20 +53,20 @@ select,input{font:inherit;border-radius:8px;border:2px solid #0b2a40;padding:3px
 .btn:disabled{filter:grayscale(1);opacity:.55;cursor:not-allowed;transform:none}.card{transition:border-color .12s,transform .12s}.card:hover{transform:translateY(-1px)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body class="gated">
-<canvas id="c"></canvas><div class="hud" id="hud"></div><div class="map-zoom" role="group" aria-label="Map zoom controls"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zoomFit" title="Fit the complete map">Fit</button><output id="zoomLevel" aria-live="polite">100%</output></div><div id="toast"></div><div id="cap">Prototype default — subject to change. Sample boxes are not final.</div><div class="bar" id="bar"></div><div id="pn"></div><div id="gate" role="status" aria-live="polite"></div>
+<canvas id="c"></canvas><div class="hud" id="hud"></div><div class="map-zoom" role="group" aria-label="Map zoom controls"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><button type="button" id="zoomFit" title="Fit the complete map">Fit</button><output id="zoomLevel" aria-live="polite">100%</output></div><div id="toast"></div><div id="cap">Starting resources, build costs, recipes, production, crisis effects, and scoring remain inactive pending confirmation.</div><div class="bar" id="bar"></div><div id="pn"></div><div id="gate" role="status" aria-live="polite"></div>
 <script src="eco_arena_round1.js"></script>
 <script src="round2-handoff.js"></script>
 <script src="eco_arena_engine.js"></script>
+<script src="eco_arena_traffic.js"></script>
+<script src="eco_arena_config.js"></script>
 <script src="eco_arena_backend.js"></script>
 <script>
 const $=s=>document.querySelector(s),N=8;
 // ORGANIZER DRAFT DATA (population ranges) + PROTOTYPE DEFAULTS (costs) — subject to change
-const HT=[['House Tier 1','2–5',10],['House Tier 2','5–15',20],['House Tier 3','15–40',35],['House Tier 4','50–150',55],['House Tier 5','150–300',80]];
 const FAC=['Dairy','Bakery','Feed mill','Sugar factory','Furniture','Water purification','Textile','Paper','Jam and juice','Oil','Hospital']; // art colour lookup only; box contents come from the awarded Round 1 box
 const FC=['#f4f1e8','#e8c48a','#c9b27a','#f2e6c8','#a1745a','#7fb7c9','#c07ab8','#e9e1c0','#e58a4a','#4f5b66','#fff'];
 const HC=['#e8d3a8','#f1c27a','#d9a48f','#c9c2d8','#9fc3d9'],RC=['#c0392b','#2e7d32','#6a4c93','#455a64','#1565c0'];
-const FCOST=45,SCOST=25;
-let T,L,a,mode,pend,sel,hov,hist,W,H,TW,fitTW,ox,oy,dpr=1,tm=0,zoom=1,viewTop=0,viewBottom=0;
+let T,L,a,mode,pend,sel,hov,hist,W,H,TW,fitTW,ox,oy,dpr=1,tm=0,zoom=1,viewTop=0,viewBottom=0,animationFrameId=0;
 let mapHostBridgeStarted=false,mutationPending=false;
 const MIN_MAP_ZOOM=.75,MAX_MAP_ZOOM=2.4;
 // Map: land 0..7, beach ring -1/8, shallow-water ring -2/9. Special plots below are Prototype default — subject to change.
@@ -74,10 +74,10 @@ const SP={beach:['-1,2','-1,5','8,3','8,6','2,-1','5,8'],shallow:['-2,3','9,4','
 const isR=(x,y)=>((x==1||x==6)&&y>=1&&y<=6)||((y==1||y==6)&&x>=1&&x<=6),feat=(x,y)=>isR(x,y)?'road':((x>=4&&x<=5&&y>=4&&y<=5&&!(x==4&&y==5))||(x==0&&y>=6)||(x==1&&y==7))?'water':null,hs=(x,y)=>(x*7+y*13)%9;
 const tk=(x,y)=>(x<-1||x>8||y<-1||y>8)?'sea':(x<0||x>7||y<0||y>7)?'beach':'land';
 let ptm=0,pl={};
-function why(t,k,id){const[x,y]=id.split(',').map(Number),ty=tk(x,y);
+function why(t,k,id){if(!t.hasBox)return'No awarded mystery box is assigned';const[x,y]=id.split(',').map(Number),ty=tk(x,y);
  if(ty=='land'){if(feat(x,y))return'Roads and water can’t be built on'}
  else{const b=ty=='beach';if(!(b?SP.beach:SP.shallow).includes(id))return b?'Only marked beach plots are buildable':'Open shallow water';if(!(b?SP.elig.beach:SP.elig.shallow).includes(k))return'Not allowed on '+(b?'beach':'shallow-water')+' plots'}
- if(t.b[id])return'That plot is taken';if(has(t,k))return'The box holds only one of this building';const q=bt(t).find(z=>z.k==k);if(q&&t.gc<q.gc)return'Not enough GC';return null}
+ if(t.b[id])return'That plot is taken';if(has(t,k))return'The box holds only one of this building';const q=bt(t).find(z=>z.k==k);if(!q)return'Not in this team’s box';if(!Number.isSafeInteger(q.gc)||q.gc<0)return'Build costs await organizer confirmation';if(t.gc<q.gc)return'Not enough GC';return null}
 // traffic: two one-way lanes on the ring road, left-hand traffic; sidewalks inside the road tiles
 function rr(R,s){const{x0,x1,y0,y1,r}=R,w=x1-x0-2*r,h=y1-y0-2*r,q=Math.PI*r/2,L=2*w+2*h+4*q;s=((s%L)+L)%L;const sg=[w,q,h,q,w,q,h,q];let i=0;while(s>sg[i]&&i<7){s-=sg[i];i++}
  if(i==0)return[x0+r+s,y0,1,0];if(i==2)return[x1,y0+r+s,0,1];if(i==4)return[x1-r-s,y1,-1,0];if(i==6)return[x0,y1-r-s,0,-1];
@@ -88,11 +88,11 @@ const CAR=[[0,0,'#e53935'],[0,6,'#fdd835'],[0,12,'#1e88e5'],[1,2,'#43a047'],[1,8
 const BIRD=[[0,0,'#ffd34d'],[6,3,'#ffe082'],[-6,3,'#fff9c4'],[0,6,'#ffffc4']].map(([l,s,c])=>({l,s,c,v:.8}));
 const SMOKE=[[0,0,'#757575'],[0,4,'#aaaaaa'],[0,8,'#dadada']].map(([l,s,c])=>({l,s,c,v:.6}));
 const PED=[[S0,0,1],[S0,5,-1],[S0,11,1],[S1,1,1],[S1,6,-1],[S1,9,1]].map(([r,s,d],i)=>({r,s,d,w:0,k:i,c:['#e53935','#1e88e5','#fdd835','#ab47bc','#26a69a','#ef6c00'][i]}));
-function step(dt){CAR.forEach(c=>{const L=lenR(LNS[c.l]);let gap=9;CAR.forEach(o=>{if(o!==c&&o.l==c.l)gap=Math.min(gap,((o.s-c.s)%L+L)%L)});c.v=.9*Math.max(0,Math.min(1,(gap-.6)/.5));c.s=(c.s+c.v*dt)%L});
+function step(dt){ECOArenaTraffic.advance(CAR,LNS.map(lenR),dt);
  BIRD.forEach(b=>{const L=lenR(LNS[0]||10),q=L/4;b.s=(b.s+b.v*dt+q)%L;b.v=(b.v||1)+.02*dt});
  SMOKE.forEach(s=>{s.s=(s.s+s.v*dt+2)%10;s.v=s.v||.1});
  PED.forEach(p=>{if(p.w>0){p.w-=dt;return}const L=lenR(p.r),q=L/4,o=p.s;p.s=o+.35*dt;if(Math.floor(p.s/q)>Math.floor(o/q)){p.s=Math.floor(p.s/q)*q;p.w=1.2+p.k*.25}p.s%=L})}
-const bt=t=>{const r=HT.map((h,i)=>({k:'h'+i,n:h[0],gc:h[2],pop:h[1]})).filter(x=>t.box.tiers.includes(+x.k.slice(1)+1)),f=t.box.factory;if(f)r.push({k:'f',n:f+(f=='Hospital'?' (facility)':' factory'),gc:FCOST});if(t.box.sources.length)r.push({k:'s',n:t.box.sources.join(' / ')+' resource',gc:SCOST});return r};
+const bt=t=>t.hasBox?ECOArenaEngine.getBuildOptionsForBox({houseTiers:t.box.tiers,factory:t.box.factory,resource:t.box.sources[0]||null}):[];
 const has=(t,k)=>Object.values(t.b).includes(k);
 const estimatedPopulation=t=>ECOArenaEngine.computePopulationAndScore({buildings:t.b}).rangeText;
 function needsInput(t,k){if(k!='f')return null;return ECOArenaRound2Handoff.needsInput(t.box.factory)}
@@ -101,19 +101,23 @@ let S2=null; // Round 2 session from ECOArenaRound2Handoff (signed-in team + its
 const PREVIEW_TOWNSHIP={box:{factory:null,sources:[]},b:{}};
 function applyServerSession(session){
  const team=session&&session.team,bx=session&&session.box,saved=session&&session.saved;
- if(!session||session.status!=='ready'||!team||!team.id||!bx||bx.unlocked!==true||
-    !Array.isArray(bx.houseTiers)||!saved||saved.teamId!==team.id||
-    !saved.box||saved.box.unlocked!==true||saved.box.boxId!==bx.boxId||
+ const mapAccess=session&&session.mapAccess,points=session&&session.points,crises=session&&session.crises;
+ if(!session||session.status!=='ready'||!team||!team.id||!mapAccess||mapAccess.unlocked!==true||
+    !saved||saved.teamId!==team.id||
+    (bx&&(!Array.isArray(bx.houseTiers)||!saved.box||saved.box.boxId!==bx.boxId))||
+    (!bx&&saved.box!==null)||
     !Number.isSafeInteger(saved.gc)||saved.gc<0||
     !saved.inventory||typeof saved.inventory!=='object'||Array.isArray(saved.inventory)||
     !saved.buildings||typeof saved.buildings!=='object'||Array.isArray(saved.buildings)||
-    !Array.isArray(saved.history))return false;
+    !Array.isArray(saved.history)||
+    !points||!Number.isSafeInteger(points.total)||points.total<0||!Array.isArray(points.entries)||
+    !Array.isArray(crises))return false;
  const inventory={};
  for(const [name,quantity] of Object.entries(saved.inventory)){
   if(typeof name!=='string'||!Number.isSafeInteger(quantity)||quantity<0)return false;
   inventory[name]=quantity
  }
- T=[{name:String(team.name||''),teamId:team.id,box:{id:bx.boxId,land:bx.land,tiers:bx.houseTiers.slice(),factory:bx.factory||null,sources:bx.resource?[bx.resource]:[]},gc:saved.gc,inv:inventory,b:{...saved.buildings}}];
+ T=[{name:String(team.name||''),teamId:team.id,hasBox:!!bx,box:{id:bx?bx.boxId:null,land:bx?bx.land:null,tiers:bx?bx.houseTiers.slice():[],factory:bx?bx.factory||null:null,sources:bx&&bx.resource?[bx.resource]:[]},gc:saved.gc,inv:inventory,b:{...saved.buildings},points:points,crises:crises}];
  hist=saved.history.filter(x=>typeof x==='string').slice(0,50);
  L=(session.market||[]).map(x=>({id:x.id,sellerTeamId:x.sellerTeamId,sellerName:x.sellerName,item:x.item,qty:x.qty,price:x.price,mine:x.sellerTeamId===team.id}));
  a=0;mode=null;pend=null;sel=null;
@@ -129,7 +133,7 @@ function bl(i,k,id){
  })
 }
 // ---- drawing ----
-function lay(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;const c=$('#c');c.width=W*dpr;c.height=H*dpr;
+function lay(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;const c=$('#c');c.width=W*dpr;c.height=H*dpr;
  const gated=document.body.classList.contains('gated');
  viewTop=gated?20:$('#hud').getBoundingClientRect().bottom+20;viewBottom=gated?H-20:$('#bar').getBoundingClientRect().top-20;
  const availW=Math.max(1,W-36),availH=Math.max(1,viewBottom-viewTop);
@@ -171,7 +175,6 @@ function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0)
  g.strokeStyle='#fff4';g.lineWidth=2;for(let i=0;i<22;i++){const x=(i*173+tm*10)%(W+60)-30,y=(i*97)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x+14,y+7);g.stroke()}
  const mc=P(3.5,3.5);poly(g,dia(mc[0],mc[1],6.2*TW),Math.sin(tm*1.5)>0?'#fff7':'#fff4');
  const E={},add=(x,y,o)=>{const k=Math.round(x)+','+Math.round(y);(E[k]=E[k]||[]).push(o)};
- CAR.forEach(c=>{const R=LNS[c.l],q=rr(R,R.d>0?c.s:-c.s);add(q[0],q[1],{car:c,x:q[0],y:q[1],h:[q[2]*R.d,q[3]*R.d]})});
  PED.forEach(p=>{const q=rr(p.r,p.d>0?p.s:-p.s);add(q[0],q[1],{p,x:q[0],y:q[1]})});
  let lab=null;
  for(let s=-4;s<=18;s++)for(let x=-2;x<=9;x++){const y=s-x;if(y<-2||y>9)continue;const[cx,cy]=P(x,y),id=x+','+y,ty=tk(x,y),k=t.b[id],f=ty=='land'?feat(x,y):null,sp=SP.beach.includes(id)||SP.shallow.includes(id),h=hs(x,y);
@@ -183,20 +186,18 @@ function draw(){const g=$('#c').getContext('2d');g.setTransform(dpr,0,0,dpr,0,0)
   if(k){const an=Math.min(1,(tm-(pl[id]??-9))/.35),e=1-Math.pow(1-an,3);g.globalAlpha=Math.min(1,an*3);bld(g,k,cx,cy-(1-e)*TW*.45,t);g.globalAlpha=1;
    if(an<1){g.strokeStyle='#fff';g.globalAlpha=1-an;g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,an*TW*.4,an*TW*.2,0,0,7);g.stroke();g.globalAlpha=1}
   }
-  (E[id]||[]).forEach(o=>{const[px,py]=P(o.x,o.y);if(o.car){box(g,px,py,TW*.07,TW*.05,o.car.c);const hd=P(o.x+o.h[0]*.1,o.y+o.h[1]*.1);g.beginPath();g.arc(hd[0],hd[1]-TW*.03,TW*.014,0,7);g.fillStyle='#fff8c4';g.fill()}else ped(g,px,py,o.p.c,o.p.w<=0)});
+  (E[id]||[]).forEach(o=>{const[px,py]=P(o.x,o.y);ped(g,px,py,o.p.c,o.p.w<=0)});
   if(!preview&&sel==id)poly(g,dia(cx,cy,TW/2-2),null,'#ffd34d');
   if(!preview&&hov==id&&pend){const w=why(t,pend,id),v=!w;poly(g,dia(cx,cy,TW/2-2),v?'#4caf5099':'#f4433699','#fff');if(v){g.globalAlpha=.6;bld(g,pend,cx,cy,t);g.globalAlpha=1}lab=[cx,cy-TW*.62,v?'Can build here':w,v]}}
  if(lab){g.font='600 13px Fredoka,sans-serif';g.textAlign='center';const wd=g.measureText(lab[2]).width+14;g.fillStyle='#000c';g.fillRect(lab[0]-wd/2,lab[1],wd,20);g.fillStyle=lab[3]?'#9cff9c':'#ffb4ab';g.fillText(lab[2],lab[0],lab[1]+14)}
 // Draw cars
 CAR.forEach(c=>{
   const R=LNS[c.l],q=rr(R,R.d>0?c.s:-c.s);
-  const x=q[0],y=q[1];
-  g.globalAlpha=c.v;
-  g.fillStyle=c.c;
-  g.beginPath();
-  g.arc(x,y,TW*.06,0,7);
-  g.fill();
-  g.globalAlpha=1
+  const center=P(q[0],q[1]),next=P(q[0]+q[2]*R.d,q[1]+q[3]*R.d);
+  g.save();g.translate(center[0],center[1]);g.rotate(Math.atan2(next[1]-center[1],next[0]-center[0]));
+  g.globalAlpha=Math.max(.35,c.v);g.fillStyle=c.c;g.fillRect(-TW*.075,-TW*.035,TW*.15,TW*.07);
+  g.fillStyle='#fff8c4';g.fillRect(TW*.045,-TW*.026,TW*.018,TW*.016);g.fillRect(TW*.045,TW*.01,TW*.018,TW*.016);
+  g.globalAlpha=1;g.restore()
 });
 // Draw birds
 BIRD.forEach(b=>{
@@ -222,24 +223,48 @@ SMOKE.forEach(s=>{
 });
  g.strokeStyle='#fff';g.lineWidth=2;for(let i=0;i<3;i++){const bx=(tm*40+i*300)%(W+100)-50,by=80+i*40+Math.sin(tm*3+i)*8;g.beginPath();g.moveTo(bx-8,by);g.lineTo(bx,by+3+4*Math.sin(tm*8+i));g.lineTo(bx+8,by);g.stroke()}}
 // ---- UI ----
-function ui(){const t=T[a],gf=(ui.a===a&&ui.g!==undefined&&ui.g!==t.gc)?' flash':'';ui.g=t.gc;ui.a=a;
- $('#hud').innerHTML=`<span class=chip>${esc(t.name)}</span><span class="chip pv">Box ${String(t.box.id).padStart(2,'0')} · provisional</span><a class=chip href="eco_arena_auction.html" title="Back to Round 1">‹ Round 1</a>
- <span class="chip pv">Common Township Land · provisional</span><span class="chip${gf}">GC <b>${t.gc}</b></span>${Object.entries(t.inv).filter(e=>e[1]>0).map(([k,v])=>`<span class=chip>${esc(k)} <b>${v}</b></span>`).join('')}`;
- $('#bar').innerHTML=[['build','🏗','Build'],['mkt','🛒','Market'],['prod','⚙️','Produce'],['hist','📜','History']].map(([k,i,n])=>`<button class="${mode==k?'on':''}" data-a=${k}><span>${i}</span>${n}</button>`).join('');
+function ui(){
+ const t=T[a],gf=(ui.a===a&&ui.g!==undefined&&ui.g!==t.gc)?' flash':'';ui.g=t.gc;ui.a=a;
+ const boxLabel=t.hasBox?'Box '+String(t.box.id).padStart(2,'0'):'No box assigned';
+ $('#hud').innerHTML=`<span class=chip>${esc(t.name)}</span><span class="chip pv">${boxLabel}</span><a class=chip href="eco_arena_auction.html" title="Back to Round 1">‹ Round 1</a>
+ <span class="chip pv">Township map</span><span class="chip${gf}">GC <b>${t.gc}</b></span><span class=chip>Points <b>${t.points.total}</b></span>${Object.entries(t.inv).filter(e=>e[1]>0).map(([k,v])=>`<span class=chip>${esc(k)} <b>${v}</b></span>`).join('')}`;
+ $('#bar').innerHTML=[['build','🏗','Build'],['mkt','🛒','Market'],['prod','⚙️','Produce'],['crisis','🚨','Crises'],['points','🏆','Points']].map(([k,i,n])=>`<button class="${mode==k?'on':''}" data-a=${k}><span>${i}</span>${n}</button>`).join('');
  const X='<button class=x data-a=close aria-label=Close>✕</button>';let h='';
- if(mode=='build'){const tp=bt(t);h=`<div class=panel>${X}<h3>Box ${String(t.box.id).padStart(2,'0')} · ${esc(t.name)}</h3>${!t.box.factory&&!t.box.sources.length?'<div class=row>This box has no factory or resource assigned yet.</div>':`<div class=row>Factory: <b>${esc(t.box.factory||'none')}</b> · Resource: <b>${esc(t.box.sources.join(', ')||'none')}</b></div>`}<div class=grid>${tp.map(x=>{const o=has(t,x.k);const u=needsInput(t,x.k);return`<div class="card ${pend==x.k?'sel':''} ${o?'off':''} ${u?'req':'ready'}"><b>${esc(x.n)}</b>${x.pop?`<small>Population range ${esc(x.pop)}</small>`:`<small>${x.k=='f'?'Factory · recipe unconfirmed, stays inactive':'Resource · type unconfirmed (draft label)'}</small>`}<small>${x.gc} GC · ${o?'built':'1 in box'}</small>${u?`<span class=market-empty>⚠ Missing: ${esc(u)}</span>`:''}<button class=btn data-a=pick data-i=${x.k} ${o||mutationPending?'disabled':''}>${pend==x.k?'Selected':'Select'}</button></div>`}).join('')}</div><div class=box-note>Estimated population for this team: <b>${estimatedPopulation(t)}</b> (display only — does not affect production or scoring)<br>Factory recipe unconfirmed: factory stays inactive until confirmed by backend. Resource type unconfirmed: inputs needed through marketplace.</div></div>`}
- if(mode=='mkt'){const own=Object.keys(t.inv).filter(k=>t.inv[k]>0);h=`<div class=panel>${X}<h3>Shared market</h3><div class=row><select id=sr>${own.map(r=>`<option>${esc(r)}</option>`).join('')}</select><input id=sq type=number min=1 placeholder=Qty style="width:62px"><input id=sp type=number min=1 placeholder="GC each" style="width:84px"><button class=btn data-a=sell ${!own.length||mutationPending?'disabled':''}>List</button></div>${L.length?L.map(l=>`<div class=row><b>${esc(l.item)} · ${l.qty}</b><span class=sp>${esc(l.sellerName)} · ${l.price} GC each</span>${l.mine?`<button class="btn r" data-a=cancel data-i=${l.id} ${mutationPending?'disabled':''}>Cancel &amp; Reclaim</button>`:`<input id=q${l.id} type=number min=1 value=1 style="width:54px"><button class=btn data-a=buy data-i=${l.id} ${mutationPending?'disabled':''}>Buy</button>`}</div>`).join(''):'<div class=row market-empty>No active listings.</div>'}<div class=note>Only server-validated offers and transactions are shown.</div></div>`}
+ if(mode=='build'){
+  if(!t.hasBox)h=`<div class=panel>${X}<h3>Building options unavailable</h3><div class=row>The host unlocked this map, but no mystery box has been awarded. No buildings or resources are assigned.</div></div>`;
+  else{const tp=bt(t);h=`<div class=panel>${X}<h3>Box ${String(t.box.id).padStart(2,'0')} · ${esc(t.name)}</h3>${!t.box.factory&&!t.box.sources.length?'<div class=row>This box has no factory or resource assigned yet.</div>':`<div class=row>Factory: <b>${esc(t.box.factory||'none')}</b> · Resource: <b>${esc(t.box.sources.join(', ')||'none')}</b></div>`}<div class=grid>${tp.map(x=>{const o=has(t,x.k);const u=needsInput(t,x.k);return`<div class="card ${pend==x.k?'sel':''} ${o?'off':''} ${u?'req':'ready'}"><b>${esc(x.n)}</b>${x.pop?`<small>Population range ${esc(x.pop)}</small>`:`<small>${x.k=='f'?'Factory · recipe unconfirmed, stays inactive':'Resource · type unconfirmed (draft label)'}</small>`}<small>${x.gc===null?'Build cost pending confirmation':x.gc+' GC · '+(o?'built':'not built')}</small>${u?`<span class=market-empty>⚠ Missing: ${esc(u)}</span>`:''}<button class=btn data-a=pick data-i=${x.k} ${x.gc===null||o||mutationPending?'disabled':''}>${pend==x.k?'Selected':'Select'}</button></div>`}).join('')}</div><div class=box-note>Estimated population for this team: <b>${estimatedPopulation(t)}</b> (display only — does not affect production or scoring)<br>Build actions and production remain inactive until organizers confirm costs, recipes, amounts, and timing. Resource classification also remains provisional.</div></div>`}
+ }
+ if(mode=='mkt'){
+  const own=Object.keys(t.inv).filter(k=>t.inv[k]>0);
+  h=`<div class=panel>${X}<h3>Shared market</h3>${!t.hasBox?'<div class=row>No box or inventory is assigned to this township.</div>':`<div class=row><select id=sr>${own.map(r=>`<option>${esc(r)}</option>`).join('')}</select><input id=sq type=number min=1 placeholder=Qty style="width:62px"><input id=sp type=number min=1 placeholder="GC each" style="width:84px"><button class=btn data-a=sell ${!own.length||mutationPending?'disabled':''}>List</button></div>`}${L.length?L.map(l=>`<div class=row><b>${esc(l.item)} · ${l.qty}</b><span class=sp>${esc(l.sellerName)} · ${l.price} GC each</span>${l.mine?`<button class="btn r" data-a=cancel data-i=${l.id} ${mutationPending?'disabled':''}>Cancel &amp; Reclaim</button>`:`<input id=q${l.id} type=number min=1 value=1 style="width:54px"><button class=btn data-a=buy data-i=${l.id} ${mutationPending?'disabled':''}>Buy</button>`}</div>`).join(''):'<div class=row market-empty>No active listings.</div>'}<div class=note>Only server-validated offers and transactions are shown.</div></div>`
+ }
  if(mode=='prod')h=`<div class=panel>${X}<h3>Production inactive</h3><div class=row>Production remains disabled until organizers confirm recipes, amounts, and timing.</div></div>`;
- if(mode=='hist')h=`<div class=panel>${X}<h3>Recent actions</h3>${hist.map(x=>`<div class=row>${esc(x)}</div>`).join('')||'<div class=row>Nothing yet.</div>'}</div>`;
- const pn=$('#pn');if(!h&&pn.firstElementChild){pn.firstElementChild.classList.add('out');pn.dataset.m='';clearTimeout(pn._t);pn._t=setTimeout(()=>{if(!mode)pn.innerHTML=''},130)}else if(h){clearTimeout(pn._t);const same=pn.dataset.m==mode;pn.dataset.m=mode;pn.innerHTML=h;if(same)pn.firstElementChild.style.animation='none'}}
+ if(mode=='crisis'){
+  const crises=t.crises||[];
+  h=`<div class=panel>${X}<h3>Township crises</h3><div class=note>Choose exactly one option per crisis. GC costs are checked by the server; crisis scores are separate from activity and puzzle points.</div>${crises.length?crises.map(function(crisis){
+   const deadline=crisis.deadlineAt?new Date(crisis.deadlineAt).toLocaleString():'No deadline set; the host must close choices.';
+   const response=crisis.response;
+   return `<article class="card" style="margin-top:8px"><b>${esc(crisis.title)}</b><small>${esc(crisis.description)}</small><small>Status: ${crisis.status==='open'?'Choices open':'Choices closed'} · ${esc(deadline)}</small>${response?`<div class=row>Your team chose: ${esc((crisis.options.find(function(option){return option.id===response.optionId})||{}).label||response.optionId)} · ${response.gcSpent} GC${crisis.revealedScore!==null?` · revealed score ${crisis.revealedScore}/10`:''}</div>`:''}<div class=grid>${crisis.options.map(function(option){
+    const disabled=mutationPending||crisis.status!=='open'||!!response||t.gc<option.gcCost;
+    return `<div class=card><b>${esc(option.label)}</b><small>Cost: ${option.gcCost} GC</small>${!response&&crisis.status==='open'?`<button class=btn data-a=choose-crisis data-instance=${crisis.instanceId} data-option=${esc(option.id)} ${disabled?'disabled':''}>Choose</button>`:''}</div>`
+   }).join('')}</div></article>`
+  }).join(''):'<div class=row>No crises have been assigned to this team.</div>'}</div>`
+ }
+ if(mode=='points'){
+  const entries=t.points.entries||[];
+  h=`<div class=panel>${X}<h3>Activity and puzzle points</h3><div class=row>Team total: <b>${t.points.total}</b> competition points</div>${entries.length?entries.map(function(entry){return `<div class=row><b>${entry.points}</b><span class=sp>${esc(entry.category)} · ${esc(entry.label)}</span><small>${new Date(entry.enteredAt).toLocaleString()}${entry.note?' · '+esc(entry.note):''}</small></div>`}).join(''):'<div class=row>No points have been entered yet.</div>'}<div class=note>Only host-entered activity and puzzle points are included. GC and unrevealed crisis scores are separate.</div></div>`
+ }
+ const pn=$('#pn');if(!h&&pn.firstElementChild){pn.firstElementChild.classList.add('out');pn.dataset.m='';clearTimeout(pn._t);pn._t=setTimeout(()=>{if(!mode)pn.innerHTML=''},130)}else if(h){clearTimeout(pn._t);const same=pn.dataset.m==mode;pn.dataset.m=mode;pn.innerHTML=h;if(same)pn.firstElementChild.style.animation='none'}
+}
 function runMutation(request,success,onSuccess){if(mutationPending)return;mutationPending=true;
  Promise.resolve(request).then(function(session){if(!applyServerSession(session))throw new Error('The server returned invalid township state.');if(onSuccess)onSuccess();toast(success);ui();lay()})
  .catch(function(error){if(error&&[401,403].includes(error.status))requestSession();toast(error&&error.message||'The server rejected the action.',true)})
  .finally(function(){mutationPending=false;if(T)ui()})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const k=b.dataset.a,i=b.dataset.i;
- if(['build','mkt','prod','hist'].includes(k)){mode=mode==k?null:k;if(k!='build')pend=null}
+ if(['build','mkt','prod','crisis','points'].includes(k)){mode=mode==k?null:k;if(k!='build')pend=null}
  else if(k=='close')mode=null;
  else if(k=='pick')pend=pend==i?null:i;
+ else if(k=='choose-crisis'){runMutation(ECOArenaBackend.chooseCrisisOption(+b.dataset.instance,b.dataset.option),'Crisis choice submitted')}
  else if(k=='sell')runMutation(ECOArenaBackend.marketList($('#sr').value,+$('#sq').value,+$('#sp').value),'Offer listed');
  else if(k=='buy')runMutation(ECOArenaBackend.marketBuy(i,+$('#q'+i).value),'Purchase complete');
  else if(k=='cancel')runMutation(ECOArenaBackend.marketCancel(i),'Offer cancelled');
@@ -249,7 +274,7 @@ const MAP_HOST_COMMAND_KEY='ecoArena.map.host.command.v1';
 const MAP_HOST_ACK_KEY='ecoArena.map.host.ack.v1';
 const MAP_HOST_OWNER_KEY='ecoArena.map.host.owner.v1';
 const mapHostInstanceId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-let mapHostLastCommand='',mapHostStorageErrorReported=false,sessionRequestId=0;
+let mapHostLastCommand='',mapHostStorageErrorReported=false,sessionRequestId=0,authenticatedTeamId=null;
 function reportMapHostStorageError(error){
  if(mapHostStorageErrorReported)return;
  mapHostStorageErrorReported=true;
@@ -309,11 +334,11 @@ function startMapHostBridge(){
  setInterval(function(){consumeMapHostCommand();publishMapHostState()},750);
  document.addEventListener('visibilitychange',function(){if(!document.hidden){claimMapHostOwnership(true);requestSession()}});
  ECOArenaRound2Handoff.subscribe(function(event){
-  const teamId=T&&T[0]&&T[0].teamId;
+  const teamId=authenticatedTeamId;
   if(!event)return;
   if(event.type==='auth'||event.type==='round1'){requestSession();return}
   if(!teamId)return;
-  if(event.type==='market'||event.teamId===teamId||
+  if(event.type==='market'||event.type==='round2-access'||event.type==='points'||event.type==='crisis'||event.teamId===teamId||
      event.targetTeamId===teamId||event.targetTeamId==='all')requestSession()
  },function(status){if(status==='reconnecting')requestSession()})
 }
@@ -334,9 +359,9 @@ addEventListener('resize',lay);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function gateLoading(){document.body.classList.add('gated');T=null;S2=null;L=[];hist=[];mode=null;pend=null;$('#hud').innerHTML='';$('#bar').innerHTML='';$('#pn').innerHTML='';
  try{localStorage.removeItem(MAP_HOST_STATE_KEY)}catch(error){reportMapHostStorageError(error)}
- $('#gate').innerHTML='<div class="gatebox"><h2>Checking township access</h2><p>Verifying your team and unlocked mystery box…</p></div>'}
+ $('#gate').innerHTML='<div class="gatebox"><h2>Checking township access</h2><p>Verifying your team and host-controlled map access…</p></div>'}
 function gateShow(s){document.body.classList.add('gated');
- const m={'no-team':['You’re signed out','Sign in on the Round 1 page to open your township.'],'no-box':['No mystery box yet','Your team has not been awarded a box. The host records the physical auction result.'],'locked':['Open your mystery box first','Your box is awarded. Open it on the Round 1 page to unlock Round 2.'],'error':['Connection error','Could not verify your team and box. Check your connection, then try again.']}[s.status]||['Round 2 is unavailable',s.message||'The handoff could not verify access.'];
+ const m={'no-team':['You’re signed out','Sign in on the Round 1 page to open your township.'],'no-box':['No mystery box yet','Your team has not been awarded a box. The host records the physical auction result.'],'locked':['Round 2 map locked','The host has not unlocked this team’s Round 2 map.'],'error':['Connection error','Could not verify your team and map access. Check your connection, then try again.']}[s.status]||['Round 2 is unavailable',s.message||'The handoff could not verify access.'];
  const details=s.status==='error'&&s.message?'<p>'+esc(s.message)+'</p>':'';
  const retry=s.status==='error'?'<button class="btn" type="button" data-gate-retry>Try again</button>':'';
  const providerNote=s.source==='prototype-local'?'<small>Local demo data is not authenticated. The backend session provider is not loaded.</small>':'';
@@ -344,9 +369,12 @@ function gateShow(s){document.body.classList.add('gated');
 function requestSession(){const requestId=++sessionRequestId;gateLoading();lay();
  return ECOArenaRound2Handoff.getSession().then(function(r){
   if(requestId!==sessionRequestId)return r;
+  if(r.team&&r.team.id)authenticatedTeamId=r.team.id;
+  else if(r.status==='no-team')authenticatedTeamId=null;
   if(r.source==='prototype-local'){gateShow({status:'error',source:r.source,message:'No authenticated backend session provider is loaded. Local demo data cannot open a player township.'});return r}
   if(r.status==='ready'){
-   if(!applyServerSession(r)){const invalid={status:'error',source:r.source,message:'The backend did not confirm a matching team, unlocked box, and saved township.'};gateShow(invalid);return invalid}
+   if(!r.box){gateShow({status:'no-box',source:r.source,message:'A mystery box must be awarded before the township can be shown.'});return r}
+   if(!applyServerSession(r)){const invalid={status:'error',source:r.source,message:'The backend did not confirm a matching team, host-unlocked map, and saved township.'};gateShow(invalid);return invalid}
    S2=r;ui();document.body.classList.remove('gated');$('#gate').innerHTML='';lay();startMapHostBridge();return r
   }
   gateShow(r);return r
@@ -354,5 +382,9 @@ function requestSession(){const requestId=++sessionRequestId;gateLoading();lay()
 $('#gate').addEventListener('click',function(e){if(e.target.closest('[data-gate-retry]'))requestSession()});
 requestSession();
 if(typeof ResizeObserver==='function'){const layoutObserver=new ResizeObserver(lay);layoutObserver.observe($('#hud'));layoutObserver.observe($('#bar'))}
-(function lp(t){tm=t/1000;draw();requestAnimationFrame(lp)})(0);
+function animateMap(timestamp){animationFrameId=0;if(document.hidden)return;tm=timestamp/1000;draw();animationFrameId=requestAnimationFrame(animateMap)}
+function startMapAnimation(){if(!document.hidden&&!animationFrameId)animationFrameId=requestAnimationFrame(animateMap)}
+function stopMapAnimation(){if(animationFrameId){cancelAnimationFrame(animationFrameId);animationFrameId=0}ptm=performance.now()/1000}
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopMapAnimation();else{ptm=performance.now()/1000;startMapAnimation();requestSession()}});
+startMapAnimation();
 </script></body></html>

@@ -95,6 +95,8 @@ async function request(baseUrl, method, route, body, auth) {
     check(locked.data.status === "locked" && locked.data.saved === null, "awarded but unopened box is locked");
     const opened = await request(baseUrl, "POST", "/api/round1/open-box", { teamId: "team-02" }, p1);
     check(opened.ok && opened.data.boxes[0].award.opened, "opening ignores a spoofed team id and opens the signed-in team's box");
+    const alphaUnlock = await request(baseUrl, "POST", "/api/host/round2/access", { teamId: "team-01", unlocked: true }, host);
+    check(alphaUnlock.ok, "host explicitly unlocks Alpha's map");
 
     let state = await request(baseUrl, "GET", "/api/round2/session", undefined, p1);
     check(
@@ -112,22 +114,29 @@ async function request(baseUrl, method, route, body, auth) {
     );
     check(invalidBuild.status === 400, "server rejects a build on a road");
 
-    app.db.prepare("UPDATE townships SET gc = ?, inventory_json = ? WHERE team_id = ?")
-      .run(100, JSON.stringify({ Bamboo: 3 }), "team-01");
+    const fixtureBuildings = { "2,2": "h0" };
+    const fixtureHistory = ["Fixture: built House Tier 1 on 2,2"];
+    app.db.prepare("UPDATE townships SET gc = ?, inventory_json = ?, buildings_json = ?, history_json = ? WHERE team_id = ?")
+      .run(100, JSON.stringify({ Bamboo: 3 }), JSON.stringify(fixtureBuildings), JSON.stringify(fixtureHistory), "team-01");
     const forgedBuild = await request(baseUrl, "POST", "/api/round2/build", {
       teamId: "team-02",
-      kind: "h0",
-      plotId: "2,2",
+      kind: "h1",
+      plotId: "3,3",
       gc: 999999,
       inventory: { Bamboo: 999 },
-      buildings: { "3,3": "f" }
+      buildings: { "4,4": "f" }
     }, p1);
     check(
-      forgedBuild.ok && forgedBuild.data.saved.teamId === "team-01" &&
-      forgedBuild.data.saved.gc === 90 && forgedBuild.data.saved.inventory.Bamboo === 3 &&
-      forgedBuild.data.saved.buildings["2,2"] === "h0" &&
-      !forgedBuild.data.saved.buildings["3,3"],
-      "server validates the build and ignores client-supplied team and township state"
+      forgedBuild.status === 400 && /costs are not confirmed/i.test(forgedBuild.data.error),
+      "server disables builds until organizers confirm costs"
+    );
+    const afterRejectedBuild = await request(baseUrl, "GET", "/api/round2/session", undefined, p1);
+    check(
+      afterRejectedBuild.data.saved.teamId === "team-01" &&
+      afterRejectedBuild.data.saved.gc === 100 &&
+      afterRejectedBuild.data.saved.inventory.Bamboo === 3 &&
+      JSON.stringify(afterRejectedBuild.data.saved.buildings) === JSON.stringify(fixtureBuildings),
+      "rejected build ignores client-supplied team and township state"
     );
 
     const arbitrarySave = await request(baseUrl, "POST", "/api/round2/state", {
@@ -147,6 +156,8 @@ async function request(baseUrl, method, route, body, auth) {
       listed.data.saved.inventory.Bamboo === 2 && Number.isSafeInteger(listingId),
       "server persists a validated inventory action for the authenticated team"
     );
+    const betaUnlock = await request(baseUrl, "POST", "/api/host/round2/access", { teamId: "team-02", unlocked: true }, host);
+    check(betaUnlock.ok, "host unlocks Beta's map independently");
     const stolenCancel = await request(
       baseUrl, "POST", "/api/round2/market/cancel", { listingId }, p2
     );
@@ -166,13 +177,14 @@ async function request(baseUrl, method, route, body, auth) {
     baseUrl = await startServer();
     const afterRestart = await request(baseUrl, "GET", "/api/round2/session", undefined, p1);
     check(
-      afterRestart.data.status === "ready" && afterRestart.data.saved.gc === 90 &&
+      afterRestart.data.status === "ready" && afterRestart.data.saved.gc === 100 &&
       afterRestart.data.saved.inventory.Bamboo === 2 &&
       afterRestart.data.saved.buildings["2,2"] === "h0" &&
-      afterRestart.data.saved.history.some((entry) => entry.includes("built House Tier 1")) &&
+      afterRestart.data.saved.history.some((entry) => entry.includes("Fixture: built House Tier 1")) &&
       afterRestart.data.saved.history.some((entry) => entry.includes("listed 1 Bamboo")),
-      "team state and history persist across a server restart"
+      "synthetic township fixture, market state, and history persist across a server restart"
     );
+    check(afterRestart.data.mapAccess.unlocked, "host map access remains unlocked after restart");
 
     const signOut = await request(baseUrl, "POST", "/api/round1/signout", {}, p1);
     check(signOut.ok, "player can sign out");

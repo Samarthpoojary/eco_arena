@@ -286,19 +286,19 @@
           <h1>Welcome to the auction</h1>
           <p class="intro">Search for your team, select its name, then enter the host-issued code to see the package currently on display and any box awarded to your team.</p>
         </div>
-        <div class="prototype-label">
-          <strong>Same-browser prototype</strong>
-          Team codes and auction state stay in this browser profile and origin. This is not secure sign-in, a backend, or device-to-device sync.
+        <div class="prototype-label" id="deployment-notice">
+          <strong id="deployment-notice-title">Checking backend connection</strong>
+          <span id="deployment-notice-copy">Round 1 access and team state are controlled by the ECO ARENA backend.</span>
         </div>
       </div>
       <p id="announcement" class="status-line" role="status" aria-live="polite"></p>
-      <p class="availability-notice" role="status"><strong>Round 1 is not open yet.</strong> Host-controlled availability is not connected to a backend, so player sign-in is disabled in this build.</p>
+      <p class="availability-notice" role="status"><strong>Checking Round 1 availability.</strong> Player sign-in stays disabled until the backend confirms that the host opened Round 1.</p>
     </header>
 
     <main>
       <section id="login-panel" class="panel login-panel" aria-labelledby="login-heading">
         <h2 id="login-heading">Choose your team and sign in</h2>
-        <p class="panel-note">Search for your team, select its name, then enter the code issued by the host. Codes are local demo identifiers, not secure credentials.</p>
+        <p class="panel-note">Select your team and enter its host-issued sign-in code. Keep the code private.</p>
         <form id="login-form">
           <fieldset class="login-fieldset" disabled>
           <div class="field">
@@ -361,6 +361,7 @@
   <script src="eco_arena_round1.js"></script>
   <script src="round2-handoff.js"></script>
   <script src="eco_arena_engine.js"></script>
+  <script src="eco_arena_config.js"></script>
   <script src="eco_arena_backend.js"></script>
   <script>
     (function () {
@@ -388,9 +389,16 @@
       var clearTeamSearchButton = document.getElementById("clear-team-search");
       var availabilityNotice = document.querySelector(".availability-notice");
       var loginFieldset = document.querySelector(".login-fieldset");
+      var deploymentNoticeTitle = document.getElementById("deployment-notice-title");
+      var deploymentNoticeCopy = document.getElementById("deployment-notice-copy");
       var round1AvailabilityConfigured = useBackend;
       var dropdownOpen = false;
       var activeOptionIndex = -1;
+
+      function setDeploymentNotice(title, copy) {
+        deploymentNoticeTitle.textContent = title;
+        deploymentNoticeCopy.textContent = copy;
+      }
 
       function highlightMatch(text, query) {
         if (!query) return escapeHtml(text);
@@ -634,6 +642,13 @@
         if (!availabilityNotice || !loginFieldset) return;
         if (!useBackend) {
           availabilityNotice.hidden = false;
+          availabilityNotice.innerHTML = "<strong>Backend unavailable.</strong> Player sign-in is disabled until host-controlled Round 1 access can be verified.";
+          loginFieldset.disabled = true;
+          return;
+        }
+        if (!state) {
+          availabilityNotice.hidden = false;
+          availabilityNotice.innerHTML = "<strong>Checking Round 1 availability.</strong> Player sign-in stays disabled until the backend confirms that the host opened Round 1.";
           loginFieldset.disabled = true;
           return;
         }
@@ -815,9 +830,11 @@
       });
 
       if (useBackend) {
+        setDeploymentNotice("Connecting to backend", "Team sign-in and Round 1 access are verified by the ECO ARENA server.");
         Promise.all([backend.fetchRound1State(), backend.fetchAuthSession()]).then(function (results) {
           state = results[0];
           var sess = results[1];
+          setDeploymentNotice("Backend connected", "Team codes are checked by the server; session credentials are held in HttpOnly cookies.");
           if (sess && sess.authenticated && sess.role === "player" && sess.team && sess.team.id) {
             var matched = state.teams.filter(function (t) { return t.id === sess.team.id; })[0];
             if (matched) {
@@ -838,8 +855,15 @@
               render();
             }).catch(showError);
           });
-        }).catch(showError);
+        }).catch(function (error) {
+          setDeploymentNotice("Backend unavailable", "Player sign-in is disabled until the server connection is restored.");
+          availabilityNotice.hidden = false;
+          availabilityNotice.innerHTML = "<strong>Backend unavailable.</strong> Player sign-in is disabled until host-controlled Round 1 access can be verified.";
+          loginFieldset.disabled = true;
+          showError(error);
+        });
       } else {
+        setDeploymentNotice("Local prototype only", "This fallback is browser-local and is not suitable for real team authentication.");
         try {
           state = api.read();
           render();

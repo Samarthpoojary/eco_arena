@@ -36,7 +36,7 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
   });
   const data = await res.json().catch(() => ({}));
   const cookies = parseSetCookies(res);
-  return { status: res.status, ok: res.ok, data, cookies };
+  return { status: res.status, ok: res.ok, data, cookies, headers: res.headers };
 }
 
 (async () => {
@@ -62,6 +62,71 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
       failed = err.status === 1 && /ECO_HOST_CODE/.test(String(err.stderr || ""));
     }
     check(failed, "server.js CLI fails fast with exit 1 when ECO_HOST_CODE is unset");
+  }
+  {
+    const cleanEnv = {
+      ...process.env,
+      ECO_HOST_CODE: "HOST-TEST-99",
+      NODE_ENV: "production"
+    };
+    delete cleanEnv.ECO_ALLOWED_ORIGINS;
+    delete cleanEnv.ECO_DB_PATH;
+    let originFailure = false;
+    try {
+      execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
+        env: cleanEnv,
+        stdio: "pipe"
+      });
+    } catch (err) {
+      originFailure = err.status === 1 && /ECO_ALLOWED_ORIGINS/.test(String(err.stderr || ""));
+    }
+    check(originFailure, "production startup fails fast when ECO_ALLOWED_ORIGINS is unset");
+
+    cleanEnv.ECO_ALLOWED_ORIGINS = "https://arena.example.com";
+    let dbFailure = false;
+    try {
+      execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
+        env: cleanEnv,
+        stdio: "pipe"
+      });
+    } catch (err) {
+      dbFailure = err.status === 1 && /ECO_DB_PATH/.test(String(err.stderr || ""));
+    }
+    check(dbFailure, "production startup fails fast when ECO_DB_PATH is unset");
+
+    cleanEnv.ECO_DB_PATH = "eco_arena.db";
+    let relativeDbFailure = false;
+    try {
+      execFileSync(process.execPath, [path.join(__dirname, "server.js")], {
+        env: cleanEnv,
+        stdio: "pipe"
+      });
+    } catch (err) {
+      relativeDbFailure = err.status === 1 && /absolute path/.test(String(err.stderr || ""));
+    }
+    check(relativeDbFailure, "production startup rejects a relative database path");
+  }
+  {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    const productionApp = createApp({
+      dbPath: path.join(tmpDir, "production-api.db"),
+      hostCode: "HOST-TEST-99",
+      allowedOrigins: ["https://arena.example.com"]
+    });
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    await new Promise((resolve) => productionApp.server.listen(0, "127.0.0.1", resolve));
+    try {
+      const sourceFile = await req(
+        `http://127.0.0.1:${productionApp.server.address().port}`,
+        "GET",
+        "/server.js"
+      );
+      check(sourceFile.status === 404, "production API does not expose backend source files");
+    } finally {
+      await productionApp.close();
+    }
   }
 
   // 1. Missing hostCode disables host sign-in via HTTP (503)
@@ -144,11 +209,37 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
 
   // 3. Full HTTP integration tests against a fresh temporary SQLite DB
   const dbPath = path.join(tmpDir, "test.db");
-  const app = createApp({ dbPath, hostCode: "HOST-TEST-99" });
+  const app = createApp({
+    dbPath,
+    hostCode: "HOST-TEST-99",
+    allowedOrigins: ["https://arena.example.com"]
+  });
   await new Promise((resolve) => app.server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
 
   try {
+    const preflight = await req(baseUrl, "OPTIONS", "/api/host/signin", undefined, {
+      headers: {
+        Origin: "https://arena.example.com",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,x-csrf-token"
+      }
+    });
+    check(
+      preflight.status === 204 &&
+      preflight.headers.get("access-control-allow-origin") === "https://arena.example.com" &&
+      preflight.headers.get("access-control-allow-credentials") === "true",
+      "CORS preflight allows the configured HTTPS frontend with credentials"
+    );
+    const deniedPreflight = await req(baseUrl, "OPTIONS", "/api/host/signin", undefined, {
+      headers: {
+        Origin: "https://evil.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type"
+      }
+    });
+    check(deniedPreflight.status === 403, "CORS preflight rejects an origin outside the allowlist");
+
     // Round 1 closed by default & unauthenticated host routes blocked
     const initState = await req(baseUrl, "GET", "/api/round1/state");
     check(initState.ok && initState.data.round1Open === false, "Round 1 starts closed");
@@ -166,11 +257,19 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     const badHost = await req(baseUrl, "POST", "/api/host/signin", { code: "WRONG" });
     check(badHost.status === 401, "wrong host passcode rejected");
 
-    const hostLogin = await req(baseUrl, "POST", "/api/host/signin", { code: "HOST-TEST-99" });
+    const hostLogin = await req(baseUrl, "POST", "/api/host/signin", { code: "HOST-TEST-99" }, {
+      headers: { Origin: "https://arena.example.com", "X-Forwarded-Proto": "https" }
+    });
     check(hostLogin.ok && hostLogin.data.role === "host", "host signed in");
     check(!("token" in hostLogin.data), "raw session token is not returned in JSON");
     check(hostLogin.cookies.eco_session && /HttpOnly/i.test(hostLogin.cookies.eco_session.raw), "eco_session cookie is HttpOnly");
+    check(/Secure/i.test(hostLogin.cookies.eco_session.raw), "HTTPS-proxied host session cookie is Secure");
     check(hostLogin.cookies.eco_csrf && hostLogin.cookies.eco_csrf.value === hostLogin.data.csrfToken, "eco_csrf cookie matches csrfToken");
+    check(
+      hostLogin.headers.get("access-control-allow-origin") === "https://arena.example.com" &&
+      hostLogin.headers.get("access-control-allow-credentials") === "true",
+      "configured frontend receives credentialed CORS response"
+    );
 
     const hostCookie = `eco_session=${encodeURIComponent(hostLogin.cookies.eco_session.value)}`;
     const hostCsrf = hostLogin.data.csrfToken;
@@ -216,7 +315,11 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     check(closedSignin.status === 403, "player sign-in blocked when Round 1 is closed");
 
     // Host opens Round 1
-    const opened = await req(baseUrl, "POST", "/api/round1/availability", { open: true }, { cookie: hostCookie, csrf: hostCsrf });
+    const opened = await req(baseUrl, "POST", "/api/round1/availability", { open: true }, {
+      cookie: hostCookie,
+      csrf: hostCsrf,
+      headers: { Origin: "https://arena.example.com" }
+    });
     check(opened.ok && opened.data.round1Open === true, "host opened Round 1");
 
     // Both players sign in
@@ -261,6 +364,12 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     const p2Open = await req(baseUrl, "POST", "/api/round1/open-box", {}, { cookie: p2Cookie, csrf: p2Csrf });
     check(p2Open.ok && p2Open.data.boxes[10].award.opened === true, "team-02 opened its own box");
 
+    const lockedBeforeHostAccess = await req(baseUrl, "GET", "/api/round2/session", undefined, { cookie: p1Cookie });
+    check(lockedBeforeHostAccess.data.status === "locked", "opening a box does not bypass host-controlled map access");
+    const unlockAlpha = await req(baseUrl, "POST", "/api/host/round2/access", { teamId: "team-01", unlocked: true }, { cookie: hostCookie, csrf: hostCsrf });
+    const unlockBeta = await req(baseUrl, "POST", "/api/host/round2/access", { teamId: "team-02", unlocked: true }, { cookie: hostCookie, csrf: hostCsrf });
+    check(unlockAlpha.ok && unlockBeta.ok, "host explicitly unlocks each team's Round 2 map");
+
     // Team isolation on Round 2 session & market cancel
     const r2p1 = await req(baseUrl, "GET", "/api/round2/session", undefined, { cookie: p1Cookie });
     const r2p2 = await req(baseUrl, "GET", "/api/round2/session", undefined, { cookie: p2Cookie });
@@ -269,13 +378,18 @@ async function req(baseUrl, method, pathname, body, opts = {}) {
     const p2List = await req(baseUrl, "POST", "/api/round2/market/list", { item: r2p2.data.box.resource, qty: 1, price: 10 }, { cookie: p2Cookie, csrf: p2Csrf });
     check(p2List.status === 400, "empty starting inventory prevents unearned market listings");
 
-    // Recipes and crisis effects remain unconfirmed/inactive
+    // Unconfirmed production and crisis content remain inactive.
     await req(baseUrl, "POST", "/api/round2/build", { kind: "f", plotId: "2,3" }, { cookie: p1Cookie, csrf: p1Csrf });
     const prod = await req(baseUrl, "POST", "/api/round2/produce", {}, { cookie: p1Cookie, csrf: p1Csrf });
     check(prod.status === 409, "production stays disabled until organizers confirm its rules");
 
     const hostOv = await req(baseUrl, "GET", "/api/host/overview", undefined, { cookie: hostCookie });
-    check(hostOv.ok && Array.isArray(hostOv.data.crisisCatalog) && hostOv.data.crisisCatalog.length === 0, "unconfirmed crisis catalog remains empty");
+    check(
+      hostOv.ok && Array.isArray(hostOv.data.crisisCatalog) && hostOv.data.crisisCatalog.length === 0 &&
+      hostOv.data.rulesStatus.automaticCrisisEffects === false &&
+      hostOv.data.rulesStatus.crisisCardsConfigured === false,
+      "unconfirmed crisis cards remain unavailable and automatic effects stay inactive"
+    );
 
     // Code rotation invalidates existing player sessions
     await req(baseUrl, "POST", "/api/round1/teams/team-01/code", { code: "ECO-CCCC44" }, { cookie: hostCookie, csrf: hostCsrf });

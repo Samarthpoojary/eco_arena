@@ -1,9 +1,8 @@
 /*
  * ECO ARENA - Round 2 handoff interface (Stage 1 of the Round 2 map build)
  *
- * Purpose: give the Round 2 township map ONE place to ask "which team is logged in,
- * which mystery box did it win, and has it been unlocked?" without knowing where the
- * answer comes from.
+ * Purpose: give the Round 2 township map ONE place to ask which team is logged in and
+ * whether the host has unlocked its map, without knowing where the answer comes from.
  *
  * The served map registers the authenticated backend provider from eco_arena_backend.js
  * before requesting a session. The same-browser localStorage/sessionStorage fallback
@@ -94,11 +93,11 @@
 
   /*
    * getSession() -> Promise of:
-   *   { status, source, team, box, saved, message }
-   * status: "ready"    team signed in, box awarded AND unlocked (opened)
+   *   { status, source, team, box, mapAccess, saved, message }
+   * status: "ready"    team signed in and the host has unlocked its map
    *         "no-team"  nobody is signed in
-   *         "no-box"   team has no awarded box yet
-   *         "locked"   box awarded but not unlocked yet
+   *         "no-box"   prototype team has no awarded box
+   *         "locked"   host has not unlocked the backend map
    *         "error"    provider failed
    */
   function getSession() {
@@ -111,12 +110,36 @@
     return resolved().then(function () { return p.getCurrentTeam(); }).then(function (team) {
       if (!team || !team.id) return done("no-team", "No team is signed in.");
       base.team = { id: team.id, name: team.name || "" };
-      return resolved(p.getAwardedBox()).then(function (award) {
-        if (!award) return done("no-box", "This team has not been awarded a mystery box yet.", { team: base.team });
-        var box = buildBox(award);
-        if (!box.unlocked) return done("locked", "The mystery box is awarded but not unlocked yet.", { team: base.team, box: box });
-        return resolved(p.getSavedState()).then(function (saved) {
-          return done("ready", "Round 2 can open for this team.", { team: base.team, box: box, saved: saved || null });
+      var hasMapAccess = typeof p.getMapAccess === "function";
+      return resolved(hasMapAccess ? p.getMapAccess() : null).then(function (mapAccess) {
+        if (hasMapAccess && (!mapAccess || mapAccess.unlocked !== true)) {
+          return done("locked", "The host has not unlocked this team's Round 2 map.", {
+            team: base.team,
+            mapAccess: mapAccess || { unlocked: false }
+          });
+        }
+        return resolved(p.getAwardedBox()).then(function (award) {
+          if (!award && !hasMapAccess) {
+            return done("no-box", "This team has not been awarded a mystery box yet.", { team: base.team });
+          }
+          var box = buildBox(award);
+          if (!hasMapAccess && (!box || !box.unlocked)) {
+            return done("locked", "The mystery box is awarded but not unlocked yet.", { team: base.team, box: box });
+          }
+          return resolved(p.getSavedState()).then(function (saved) {
+            return resolved(typeof p.getSessionExtras === "function" ? p.getSessionExtras() : null).then(function (extras) {
+              var session = {
+                team: base.team,
+                box: box,
+                mapAccess: mapAccess,
+                saved: saved || null
+              };
+              ["points", "crises", "market"].forEach(function (key) {
+                if (extras && Object.prototype.hasOwnProperty.call(extras, key)) session[key] = extras[key];
+              });
+              return done("ready", hasMapAccess ? "The host unlocked this team's Round 2 map." : "Round 2 can open for this team.", session);
+            });
+          });
         });
       });
     }).then(null, function (err) { return done("error", (err && err.message) || "The handoff provider failed."); });
