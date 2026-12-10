@@ -14,7 +14,9 @@ const frontendFiles = [
   "round2-handoff.js",
   "eco_arena_engine.js",
   "eco_arena_traffic.js",
-  "eco_arena_backend.js"
+  "eco_arena_backend.js",
+  "round1-theme.css",
+  "round1-fx.js"
 ];
 
 function getApiBaseUrl() {

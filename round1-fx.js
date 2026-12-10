@@ -16,18 +16,48 @@
   var recentSales = [];
   var priceValues = Object.create(null);
   var priceTargets = new WeakMap();
+  var fxTextTargets = new WeakSet();
   var unsoldCards = new WeakMap();
   var rosterSnapshots = Object.create(null);
   var lastLot = "";
   var lastMarkup = "";
   var lastAnnouncement = announcement ? announcement.textContent : "";
+  var lastHostAnnouncement = announcement
+    ? [announcement.textContent, announcement.getAttribute("data-tone") || "", announcement.getAttribute("data-auth-rejected") || ""].join("\u0000")
+    : "";
   var signInTimer = 0;
   var boxOpeningUntil = 0;
   var dropdownObserver;
   var rosterInitialized = false;
   var pendingAddTeam = false;
   var confirmingUnsold = false;
-  var lastSaleMessage = "";
+  var lastTickerMarkup = null;
+
+  function isFxMutation(mutation) {
+    var target = mutation.target;
+    var element = target.nodeType === 1 ? target : target.parentElement;
+    if (element && fxTextTargets.has(element)) return true;
+    if (element && element.closest("[data-fx]")) return true;
+    var changedNodes = Array.from(mutation.addedNodes).concat(Array.from(mutation.removedNodes));
+    return changedNodes.length > 0 && changedNodes.every(function (node) {
+      return node.nodeType === 1 && node.hasAttribute("data-fx");
+    });
+  }
+
+  function containsOnlyFxMutations(mutations) {
+    return mutations.length > 0 && mutations.every(isFxMutation);
+  }
+
+  function markFx(node) {
+    node.setAttribute("data-fx", "");
+    return node;
+  }
+
+  function writeFxText(node, value) {
+    fxTextTargets.add(node);
+    node.textContent = value;
+    window.setTimeout(function () { fxTextTargets.delete(node); }, 0);
+  }
 
   function getLotCard() {
     return player ? lotRoot.querySelector(".docket") : lotRoot;
@@ -55,6 +85,7 @@
     var overlay = document.createElement("div");
     overlay.className = "lot-card-exit";
     overlay.setAttribute("aria-hidden", "true");
+    markFx(overlay);
     overlay.innerHTML = lastMarkup;
     if (player) {
       lotRoot.appendChild(overlay);
@@ -90,7 +121,7 @@
 
   function animatePrice(card, lot) {
     var price = card && card.querySelector(".package-price");
-    if (!price) return;
+    if (!price || price.getAttribute("data-fx-animating")) return;
     var match = price.textContent.match(/([\d,]+)/);
     if (!match) return;
     var target = Number(match[1].replace(/,/g, ""));
@@ -107,13 +138,23 @@
     if (reducedMotion) return;
 
     var suffix = price.textContent.replace(match[0], "").trim();
+    var finalText = price.textContent;
     var start = performance.now();
+    price.setAttribute("data-fx-animating", "1");
     function tick(now) {
-      if (!price.isConnected || priceTargets.get(price) !== target) return;
+      if (!price.isConnected || priceTargets.get(price) !== target) {
+        price.removeAttribute("data-fx-animating");
+        return;
+      }
       var progress = Math.min(1, (now - start) / 800);
       var eased = 1 - Math.pow(1 - progress, 3);
-      price.textContent = Math.round(previous + (target - previous) * eased).toLocaleString("en") + (suffix ? " " + suffix : "");
-      if (progress < 1) window.requestAnimationFrame(tick);
+      if (progress < 1) {
+        writeFxText(price, Math.round(previous + (target - previous) * eased).toLocaleString("en") + (suffix ? " " + suffix : ""));
+        window.requestAnimationFrame(tick);
+      } else {
+        writeFxText(price, finalText);
+        price.removeAttribute("data-fx-animating");
+      }
     }
     window.requestAnimationFrame(tick);
   }
@@ -153,7 +194,7 @@
     card.classList.add("fx-unsold");
     var ribbon = card.querySelector(".unsold-ribbon");
     if (!ribbon) {
-      ribbon = document.createElement("span");
+      ribbon = markFx(document.createElement("span"));
       ribbon.className = "unsold-ribbon";
       ribbon.setAttribute("aria-hidden", "true");
       ribbon.textContent = "UNSOLD";
@@ -199,7 +240,7 @@
     var opened = awardPanel.querySelector(".inventory") !== null;
     var boxVisual = awardPanel.querySelector(".round1-box-visual");
     if (!boxVisual) {
-      boxVisual = document.createElement("div");
+      boxVisual = markFx(document.createElement("div"));
       boxVisual.className = "round1-box-visual";
       boxVisual.setAttribute("aria-hidden", "true");
       boxVisual.innerHTML =
@@ -215,7 +256,7 @@
       boxVisual.classList.add("is-open");
       awardPanel.classList.add("is-open");
       if (!awardPanel.querySelector(".round1-box-contents")) {
-        var contents = document.createElement("div");
+        var contents = markFx(document.createElement("div"));
         contents.className = "round1-box-contents";
         contents.textContent = "BOX " + boxMatch[1] + " · OPENED";
         var inventory = awardPanel.querySelector(".inventory");
@@ -228,6 +269,9 @@
 
   function tickerMarkup() {
     if (!tickerTrack) return;
+    var markupKey = recentSales.join("\u0000");
+    if (markupKey === lastTickerMarkup) return;
+    lastTickerMarkup = markupKey;
     tickerTrack.textContent = "";
     if (!recentSales.length) {
       ticker.hidden = true;
@@ -244,7 +288,7 @@
     });
     var repeated = recentSales.concat(recentSales, recentSales);
     repeated.forEach(function (sale) {
-      var item = document.createElement("span");
+      var item = markFx(document.createElement("span"));
       var countParts = countsToAnimate[sale];
       item.textContent = countParts && !reducedMotion
         ? countParts[1] + "0" + countParts[3] + "  ●"
@@ -271,6 +315,7 @@
     if (ticker) return;
     ticker = document.createElement("aside");
     ticker.className = "sales-ticker";
+    markFx(ticker);
     ticker.setAttribute("aria-label", "Recent auction sales");
     ticker.hidden = true;
     tickerTrack = document.createElement("span");
@@ -339,6 +384,7 @@
 
   function addGavel(card) {
     var gavel = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    markFx(gavel);
     gavel.setAttribute("viewBox", "0 0 64 64");
     gavel.setAttribute("aria-hidden", "true");
     gavel.classList.add("round1-gavel");
@@ -355,6 +401,7 @@
     var context = canvas.getContext("2d");
     if (!context) return;
     canvas.className = "round1-confetti";
+    markFx(canvas);
     canvas.width = Math.max(1, Math.round(rect.width * scale));
     canvas.height = Math.max(1, Math.round(rect.height * scale));
     canvas.style.width = rect.width + "px";
@@ -404,7 +451,7 @@
     if (!sale || !Number.isFinite(sale.amount)) return;
     var old = card.querySelector(".sale-result-pop");
     if (old) old.remove();
-    var result = document.createElement("div");
+    var result = markFx(document.createElement("div"));
     result.className = "sale-result-pop";
     result.appendChild(document.createTextNode("Sold to " + sale.team + " for "));
     var amount = document.createElement("strong");
@@ -434,7 +481,7 @@
 
     var stamp = card.querySelector(".sold-stamp");
     if (!stamp) {
-      stamp = document.createElement("span");
+      stamp = markFx(document.createElement("span"));
       stamp.className = "sold-stamp";
       stamp.setAttribute("aria-hidden", "true");
       stamp.textContent = "SOLD";
@@ -472,10 +519,15 @@
     tickerMarkup();
   }
 
-  function syncPaddles() {
-    if (!host) return;
-    document.querySelectorAll("#team-roster .team-num:not(.paddle-pop)").forEach(function (paddle) {
-      paddle.classList.add("paddle-pop");
+  function syncPaddles(teamIds) {
+    if (!host || !teamIds || !teamIds.length) return;
+    teamIds.forEach(function (id) {
+      var form = Array.from(document.querySelectorAll("#team-roster [data-team-name-form]")).filter(function (candidate) {
+        return candidate.getAttribute("data-team-name-form") === id;
+      })[0];
+      var card = form && form.closest(".team-card");
+      var paddle = card && card.querySelector(".team-num");
+      if (paddle && !paddle.classList.contains("paddle-pop")) paddle.classList.add("paddle-pop");
     });
   }
 
@@ -493,7 +545,7 @@
     if (!row || !active) return;
     var highlight = row.querySelector(".round1-filter-highlight");
     if (!highlight) {
-      highlight = document.createElement("span");
+      highlight = markFx(document.createElement("span"));
       highlight.className = "round1-filter-highlight";
       highlight.setAttribute("aria-hidden", "true");
       row.insertBefore(highlight, row.firstChild);
@@ -504,8 +556,9 @@
 
   function animateCodeChange(card, oldCode, newCode) {
     var code = card.querySelector(".team-code");
-    if (!code || !newCode) return;
-    code.textContent = oldCode;
+    if (!code || !newCode || code.getAttribute("data-fx-scrambling")) return;
+    code.setAttribute("data-fx-scrambling", newCode);
+    writeFxText(code, oldCode);
     code.classList.remove("fx-code-flip-in");
     code.classList.add("fx-code-flip-out");
     window.setTimeout(function () {
@@ -513,7 +566,8 @@
       code.classList.remove("fx-code-flip-out");
       code.classList.add("fx-code-flip-in");
       if (reducedMotion) {
-        code.textContent = newCode;
+        writeFxText(code, newCode);
+        code.removeAttribute("data-fx-scrambling");
         return;
       }
       var characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -521,12 +575,13 @@
       var scramble = window.setInterval(function () {
         if (!code.isConnected || Date.now() - started >= 400) {
           window.clearInterval(scramble);
-          if (code.isConnected) code.textContent = newCode;
+          if (code.isConnected) writeFxText(code, newCode);
+          code.removeAttribute("data-fx-scrambling");
           return;
         }
-        code.textContent = newCode.split("").map(function () {
+        writeFxText(code, newCode.split("").map(function () {
           return characters[Math.floor(Math.random() * characters.length)];
-        }).join("");
+        }).join(""));
       }, 45);
     }, reducedMotion ? 150 : 130);
   }
@@ -544,21 +599,23 @@
       var statusNode = card.querySelector(".status-pill");
       var next = {
         name: nameInput ? nameInput.value : "",
-        code: codeNode ? codeNode.textContent.trim() : "",
+        code: codeNode ? (codeNode.getAttribute("data-fx-scrambling") || codeNode.textContent.trim()) : "",
         status: statusNode ? statusNode.className + "|" + statusNode.textContent.trim() : ""
       };
       var previous = rosterSnapshots[id];
 
-      card.classList.add("fx-row-enter");
-      card.style.animationDelay = (index * 60) + "ms";
-      window.setTimeout(function () { card.classList.remove("fx-row-enter"); }, 340 + index * 60);
+      if (!previous && rosterInitialized) {
+        card.classList.add("fx-row-enter");
+        card.style.animationDelay = (index * 60) + "ms";
+        window.setTimeout(function () { card.classList.remove("fx-row-enter"); }, 340 + index * 60);
+      }
       if (!previous && rosterInitialized) {
         card.classList.add("fx-team-added");
         window.setTimeout(function () { card.classList.remove("fx-team-added"); }, 330);
         addedIds.push(id);
       } else if (previous) {
         if (previous.code !== next.code && next.code) animateCodeChange(card, previous.code, next.code);
-        if (previous.name !== next.name || card.querySelector(".save-tick")) {
+        if (previous.name !== next.name) {
           var saveButton = form.querySelector('button[type="submit"]');
           if (saveButton) {
             saveButton.classList.add("fx-save-success");
@@ -590,31 +647,13 @@
       var input = newCard && newCard.querySelector(".team-name-form input");
       if (input) {
         input.classList.add("fx-name-focus");
-        input.focus();
         window.setTimeout(function () { input.classList.remove("fx-name-focus"); }, 1000);
       }
       pendingAddTeam = false;
     }
     rosterInitialized = true;
-    syncPaddles();
+    syncPaddles(addedIds);
     syncFilterHighlight();
-  }
-
-  function decorateSaleConfirmation() {
-    var message = document.getElementById("sale-confirm-message");
-    if (!message) return;
-    var text = message.textContent.trim();
-    if (!text || text === lastSaleMessage) return;
-    lastSaleMessage = text;
-    var match = text.match(/^(Award\s+Box\s+\d+\s+to\s+)(.+?)(\s+for\s+)([\d,]+)(\s+GC\?)$/i);
-    if (!match) return;
-    message.textContent = "";
-    message.appendChild(document.createTextNode(match[1] + match[2] + match[3]));
-    var amount = document.createElement("strong");
-    amount.className = "confirm-amount";
-    amount.textContent = match[4] + " GC";
-    message.appendChild(amount);
-    message.appendChild(document.createTextNode("?"));
   }
 
   function setupUnsoldConfirmation() {
@@ -623,6 +662,7 @@
     if (!button) return;
     var backdrop = document.createElement("div");
     backdrop.className = "round1-unsold-backdrop";
+    markFx(backdrop);
     backdrop.setAttribute("role", "dialog");
     backdrop.setAttribute("aria-modal", "true");
     backdrop.setAttribute("aria-label", "Confirm package unsold");
@@ -726,15 +766,10 @@
     }
 
     var confirmModal = document.getElementById("sale-confirm-modal");
-    var confirmMessage = document.getElementById("sale-confirm-message");
     if (confirmModal) {
       new MutationObserver(function () {
         confirmModal.classList.toggle("fx-modal-visible", !confirmModal.hidden);
-        if (!confirmModal.hidden) decorateSaleConfirmation();
-      }).observe(confirmModal, { attributes: true, subtree: true, childList: true });
-    }
-    if (confirmMessage) {
-      new MutationObserver(decorateSaleConfirmation).observe(confirmMessage, { childList: true, characterData: true, subtree: true });
+      }).observe(confirmModal, { attributes: true, attributeFilter: ["hidden"] });
     }
   }
 
@@ -747,6 +782,8 @@
   function makeDoors() {
     var left = document.createElement("div");
     var right = document.createElement("div");
+    markFx(left);
+    markFx(right);
     left.className = "round1-door round1-door-left";
     right.className = "round1-door round1-door-right";
     left.setAttribute("aria-hidden", "true");
@@ -767,6 +804,7 @@
     }
     var check = document.createElement("span");
     check.className = "round1-action-check";
+    markFx(check);
     check.setAttribute("aria-hidden", "true");
     check.textContent = "✓";
     document.body.appendChild(check);
@@ -835,7 +873,7 @@
         } else if (tone === "success" && /signed in/i.test(message)) {
           announceSuccess();
         }
-      }).observe(announcement, { childList: true, characterData: true, attributes: true });
+      }).observe(announcement, { childList: true, characterData: true, attributes: true, attributeFilter: ["data-tone"] });
     }
   }
 
@@ -844,11 +882,7 @@
   if (ticker) tickerMarkup();
 
   var lotObserver = new MutationObserver(function (mutations) {
-    if (mutations.some(function (mutation) {
-      return Array.from(mutation.addedNodes).some(function (node) {
-        return node.nodeType === 1 && node.classList.contains("lot-card-exit");
-      });
-    })) return;
+    if (containsOnlyFxMutations(mutations)) return;
     syncLot();
     syncSale();
     syncPlayerTicker();
@@ -861,7 +895,8 @@
   });
 
   if (awardPanel) {
-    new MutationObserver(function () {
+    new MutationObserver(function (mutations) {
+      if (containsOnlyFxMutations(mutations)) return;
       syncBoxOpened();
       syncSale();
       syncPlayerTicker();
@@ -871,14 +906,23 @@
   if (announcement) {
     new MutationObserver(function () {
       if (host) {
-        if (announcement.getAttribute("data-tone") === "error") {
+        var message = announcement.textContent;
+        var tone = announcement.getAttribute("data-tone") || "";
+        var rejected = announcement.getAttribute("data-auth-rejected") || "";
+        var signature = [message, tone, rejected].join("\u0000");
+        if (signature === lastHostAnnouncement) return;
+        var messageChanged = message !== lastHostAnnouncement.split("\u0000")[0];
+        lastHostAnnouncement = signature;
+        if (tone === "error") {
           var authPanel = document.getElementById("host-auth-panel");
           var saleForm = document.getElementById("sale-form");
           if (authPanel && !authPanel.hidden) {
-            authPanel.classList.remove("fx-error");
-            void authPanel.offsetWidth;
-            authPanel.classList.add("fx-error");
-          } else if (saleForm) {
+            if (rejected === "true") {
+              authPanel.classList.remove("fx-error");
+              void authPanel.offsetWidth;
+              authPanel.classList.add("fx-error");
+            }
+          } else if (saleForm && messageChanged) {
             saleForm.classList.remove("fx-error");
             void saleForm.offsetWidth;
             saleForm.classList.add("fx-error");
@@ -896,7 +940,7 @@
             }
           }
         }
-        if (/sale recorded|marked unsold/i.test(announcement.textContent)) {
+        if (messageChanged && /sale recorded|marked unsold/i.test(message)) {
           var resultPanel = document.getElementById("sale-form");
           var resultFields = resultPanel && resultPanel.querySelectorAll(".field");
           var resultBox = resultPanel && resultPanel.closest(".panel");
@@ -913,21 +957,24 @@
           });
         }
         syncSale();
-        if (/sale recorded|marked unsold/i.test(announcement.textContent)) tickerMarkup();
+        if (messageChanged && /sale recorded|marked unsold/i.test(message)) tickerMarkup();
       }
-    }).observe(announcement, { childList: true, characterData: true, attributes: true });
+    }).observe(announcement, { childList: true, characterData: true, attributes: true, attributeFilter: ["data-tone", "data-auth-rejected"] });
   }
 
   var roster = document.getElementById("team-roster");
   if (roster) {
-    new MutationObserver(syncRoster).observe(roster, { childList: true, subtree: true });
+    new MutationObserver(function (mutations) {
+      if (containsOnlyFxMutations(mutations)) return;
+      syncRoster();
+    }).observe(roster, { childList: true, subtree: true });
     syncRoster();
   }
 
   var dropdownRoot = document.getElementById(player ? "team-combobox" : "sale-combobox");
   if (dropdownRoot) {
     dropdownObserver = new MutationObserver(syncDropdownOptions);
-    dropdownObserver.observe(dropdownRoot, { childList: true, subtree: true, attributes: true });
+    dropdownObserver.observe(dropdownRoot, { childList: true, subtree: true });
     syncDropdownOptions();
   }
 
@@ -952,14 +999,6 @@
     if (filterRow) {
       filterRow.addEventListener("click", function () {
         window.requestAnimationFrame(syncFilterHighlight);
-        window.setTimeout(function () {
-          roster.querySelectorAll(".team-card").forEach(function (card, index) {
-            card.classList.remove("fx-row-enter");
-            card.style.animationDelay = (index * 35) + "ms";
-            void card.offsetWidth;
-            card.classList.add("fx-row-enter");
-          });
-        }, 0);
       });
     }
 
@@ -986,5 +1025,4 @@
   syncLot();
   syncBoxOpened();
   syncPlayerTicker();
-  syncPaddles();
 })();

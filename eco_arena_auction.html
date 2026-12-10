@@ -1072,10 +1072,11 @@
           render();
           announce(signedInTeamId ? "Session restored for " + sess.team.name + "." : (state.round1Open ? "Waiting for your team code." : "Round 1 is closed by the host."), signedInTeamId ? "success" : "");
           backend.subscribeEvents(function () {
+            var requestedForTeamId = signedInTeamId;
             Promise.all([backend.fetchRound1State(), backend.fetchAuthSession()]).then(function (next) {
               state = next[0];
               var nextSess = next[1];
-              if (signedInTeamId && (!nextSess || !nextSess.authenticated || nextSess.role !== "player" || !nextSess.team || nextSess.team.id !== signedInTeamId)) {
+              if (signedInTeamId && signedInTeamId === requestedForTeamId && (!nextSess || !nextSess.authenticated || nextSess.role !== "player" || !nextSess.team || nextSess.team.id !== signedInTeamId)) {
                 signedInTeamId = null;
                 signedInCode = null;
               }

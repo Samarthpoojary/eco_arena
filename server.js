@@ -107,15 +107,13 @@ async function initDatabase(crisisCatalog = [], database = defaultDb) {
 }
 
 async function persistPublicState(database) {
-  const [meta, boxes] = await Promise.all([
-    database.get("SELECT round1_open, current_box_id FROM round1_meta WHERE id = 1"),
-    database.all(
-      `SELECT b.id, b.status, b.base_price, t.name AS team_name
-       FROM round1_boxes b
-       LEFT JOIN teams t ON t.id = b.team_id
-       ORDER BY b.id ASC`
-    )
-  ]);
+  const meta = await database.get("SELECT round1_open, current_box_id FROM round1_meta WHERE id = 1");
+  const boxes = await database.all(
+    `SELECT b.id, b.status, b.base_price, t.name AS team_name
+     FROM round1_boxes b
+     LEFT JOIN teams t ON t.id = b.team_id
+     ORDER BY b.id ASC`
+  );
   const snapshot = {
     round1Open: Boolean(meta && meta.round1_open === 1),
     currentBoxId: meta ? meta.current_box_id : null,

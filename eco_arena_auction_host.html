@@ -788,13 +788,17 @@
       function announce(message, tone) {
         announcement.textContent = message;
         announcement.setAttribute("data-tone", tone || "");
+        announcement.removeAttribute("data-auth-rejected");
       }
 
-      function showError(error) {
+      function showError(error, hostSignInRejected) {
         if (useBackend && error && (error.status === 401 || error.status === 403)) {
           setHostAuthState(false);
         }
         announce(error && error.message ? error.message : "The action could not be completed.", "error");
+        if (hostSignInRejected && error && error.status === 401) {
+          announcement.setAttribute("data-auth-rejected", "true");
+        }
       }
 
       function setHostAuthState(isAuthed) {
@@ -1517,7 +1521,7 @@
           state = initialState;
           render();
           syncAvailabilityUI();
-          announce("Connected to persistent SQLite backend as Host. Changes sync in real time across devices.", "success");
+          announce("Connected to Supabase Postgres as Host. Changes sync in real time across devices.", "success");
           if (eventsUnsub) eventsUnsub();
           eventsUnsub = backend.subscribeEvents(function () {
             backend.fetchRound1State().then(function (nextState) {
@@ -1565,7 +1569,9 @@
           backend.hostSignIn(code).then(function () {
             if (hostPasscodeInput) hostPasscodeInput.value = "";
             startHostBackendSession();
-          }).catch(showError);
+          }).catch(function (error) {
+            showError(error, true);
+          });
         });
       }
 
@@ -1581,6 +1587,12 @@
             announce("Sign in with the host passcode to open Round 1.", "");
           }
         }).catch(function (error) {
+          if (error && error.status === 404) {
+            setDeploymentNotice("Backend connected", "Sign in with the host passcode to manage Round 1.");
+            setHostAuthState(false);
+            announce("Sign in with the host passcode to open Round 1.", "");
+            return;
+          }
           setDeploymentNotice("Backend unavailable", "Host actions and player access controls are unavailable until the server connection is restored.");
           showError(error);
         });
